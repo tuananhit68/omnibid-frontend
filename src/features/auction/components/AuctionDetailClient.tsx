@@ -226,14 +226,14 @@ export function AuctionDetailClient({
       {/* Lưới chính: Desktop 7/5; Mobile: Ảnh -> Giá/Đặt giá -> Mô tả -> Lịch sử */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* 1. Ảnh sản phẩm */}
-        <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-1">
           <ImageGallery images={auction.images} title={auction.title} />
         </div>
 
         {/* 2. Card giá + đặt giá + báo cáo */}
         <div
           id="bid-card"
-          className="space-y-4 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-20"
+          className="min-w-0 space-y-4 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-20"
         >
           <Card className="space-y-5">
             <PricePanel
@@ -488,7 +488,7 @@ export function AuctionDetailClient({
         </div>
 
         {/* 3. Mô tả sản phẩm */}
-        <Card className="space-y-4 lg:col-span-7 lg:col-start-1 lg:row-start-2">
+        <Card className="min-w-0 space-y-4 lg:col-span-7 lg:col-start-1 lg:row-start-2">
           <h2 className="text-h3 text-text">Mô tả sản phẩm</h2>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -512,7 +512,7 @@ export function AuctionDetailClient({
         </Card>
 
         {/* 4. Lịch sử đặt giá */}
-        <Card className="space-y-4 lg:col-span-7 lg:col-start-1 lg:row-start-3">
+        <Card className="min-w-0 space-y-4 lg:col-span-7 lg:col-start-1 lg:row-start-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-h3 text-text">Lịch sử đặt giá</h2>
             <span className="text-caption text-text-tertiary tabular">

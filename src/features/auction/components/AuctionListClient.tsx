@@ -187,19 +187,19 @@ export function AuctionListClient() {
             )}
           </p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
             <Button
               type="button"
               variant="outline"
               size="lg"
               leftIcon={<FilterIcon className="size-4" />}
               onClick={() => setMobileFilterOpen(true)}
-              className="lg:hidden"
+              className="shrink-0 lg:hidden"
             >
               {activeFilterCount > 0 ? `Lọc (${activeFilterCount})` : "Lọc"}
             </Button>
 
-            <div className="w-44 sm:w-52">
+            <div className="min-w-0 flex-1 sm:flex-none sm:w-52">
               <Select
                 aria-label="Sắp xếp"
                 value={sort}
