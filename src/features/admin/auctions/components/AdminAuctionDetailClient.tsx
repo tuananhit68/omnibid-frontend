@@ -187,12 +187,19 @@ export function AdminAuctionDetailClient({ auctionId }: { auctionId: number }) {
                     : "Còn lại:"}
                 </span>
                 <CountdownTimer
+                  compact
+                  className="text-small"
                   endTime={
                     auction.status === AuctionStatus.SCHEDULED
                       ? auction.startTime
                       : auction.endTime
                   }
                   serverOffsetMs={serverOffsetMs}
+                  zeroText={
+                    auction.status === AuctionStatus.SCHEDULED
+                      ? "Đang mở phiên…"
+                      : "Đang chốt phiên…"
+                  }
                   onExpire={() => void refetch()}
                 />
               </div>

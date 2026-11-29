@@ -12,6 +12,8 @@ export interface CountdownTimerProps {
   endTime: string | Date | null | undefined;
   serverOffsetMs?: number;
   onExpire?: () => void;
+  compact?: boolean;
+  zeroText?: string;
   className?: string;
 }
 
@@ -64,6 +66,8 @@ export function CountdownTimer({
   endTime,
   serverOffsetMs = 0,
   onExpire,
+  compact = false,
+  zeroText = "Đang chốt phiên…",
   className,
 }: CountdownTimerProps) {
   const onExpireRef = useRef(onExpire);
@@ -97,17 +101,31 @@ export function CountdownTimer({
   const formattedEnd = formatDateTime(endTime, "DD/MM/YYYY HH:mm");
   const isUrgent = countdown.isLessThanFiveMinutes;
 
+  if (compact) {
+    return (
+      <span
+        className={cn(
+          "inline-block text-h4 font-semibold tabular",
+          isUrgent ? "text-danger-strong" : "text-warning-strong",
+          className
+        )}
+      >
+        {countdown.isZero ? zeroText : countdown.formatted}
+      </span>
+    );
+  }
+
   return (
     <div
       className={cn(
-        "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 md:p-5 rounded-xl border transition-colors",
+        "flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 md:p-5 rounded-xl border transition-colors",
         isUrgent
           ? "bg-danger-bg border-danger-border"
           : "bg-warning-bg border-warning-border",
         className
       )}
     >
-      <div className="space-y-0.5">
+      <div className="min-w-0 space-y-0.5">
         <span
           className={cn(
             "label font-medium",
@@ -128,7 +146,7 @@ export function CountdownTimer({
             isUrgent ? "text-danger-strong" : "text-warning-strong"
           )}
         >
-          Đang chốt phiên…
+          {zeroText}
         </div>
       ) : countdown.days >= 1 ? (
         <div
