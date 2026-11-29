@@ -133,7 +133,7 @@ export function AdminReportsClient() {
           })
         }
       >
-        <TabList>
+        <TabList aria-label="Lọc báo cáo theo trạng thái">
           <TabTrigger value={ReportStatus.PENDING} badge={pendingCount}>
             Chờ xử lý
           </TabTrigger>

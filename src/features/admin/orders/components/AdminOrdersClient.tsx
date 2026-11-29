@@ -18,6 +18,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useDebouncedValue } from "../../shared/useDebouncedValue";
 import { useAdminOrders } from "../hooks";
@@ -195,16 +196,21 @@ export function AdminOrdersClient() {
     <div className="space-y-6">
       <div>
         <h1 className="text-h1 text-text">Quản lý đơn hàng</h1>
-        <p className="mt-1 text-small text-text-secondary">
-          Tổng cộng {totalElements} đơn hàng
-          {isFetching && !isLoading ? " · Đang cập nhật..." : ""}
-        </p>
+        {isLoading ? (
+          <Skeleton className="mt-2 h-4 w-40" />
+        ) : (
+          <p className="mt-1 text-small text-text-secondary">
+            Tổng cộng {totalElements} đơn hàng
+            {isFetching ? " · Đang cập nhật..." : ""}
+          </p>
+        )}
       </div>
 
       <Card className="p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-3">
             <Select
+              label="Trạng thái"
               aria-label="Lọc theo trạng thái đơn"
               value={urlStatus}
               options={STATUS_OPTIONS}
@@ -213,8 +219,9 @@ export function AdminOrdersClient() {
           </div>
           <div className="lg:col-span-2">
             <Input
+              label="ID người mua"
               aria-label="Lọc theo mã người mua"
-              placeholder="ID người mua"
+              placeholder="Ví dụ: 3"
               inputMode="numeric"
               value={buyerIdInput}
               onChange={(e) => setBuyerIdInput(e.target.value)}
@@ -222,8 +229,9 @@ export function AdminOrdersClient() {
           </div>
           <div className="lg:col-span-2">
             <Input
+              label="ID người bán"
               aria-label="Lọc theo mã người bán"
-              placeholder="ID người bán"
+              placeholder="Ví dụ: 2"
               inputMode="numeric"
               value={sellerIdInput}
               onChange={(e) => setSellerIdInput(e.target.value)}
@@ -232,7 +240,9 @@ export function AdminOrdersClient() {
           <div className="lg:col-span-2">
             <Input
               type="date"
-              aria-label="Từ ngày"
+              label="Từ ngày"
+              aria-label="Từ ngày (DD/MM/YYYY)"
+              title="Chọn ngày bắt đầu lọc"
               value={urlFromDate}
               onChange={(e) => updateUrl({ fromDate: e.target.value, page: 0 })}
             />
@@ -240,7 +250,9 @@ export function AdminOrdersClient() {
           <div className="lg:col-span-2">
             <Input
               type="date"
-              aria-label="Đến ngày"
+              label="Đến ngày"
+              aria-label="Đến ngày (DD/MM/YYYY)"
+              title="Chọn ngày kết thúc lọc"
               value={urlToDate}
               onChange={(e) => updateUrl({ toDate: e.target.value, page: 0 })}
             />
@@ -270,41 +282,113 @@ export function AdminOrdersClient() {
         </div>
       </Card>
 
-      <DataTable
-        columns={columns}
-        data={orders}
-        keyExtractor={(row) => row.id}
-        loading={isLoading}
-        error={errorMessage}
-        onRetry={() => refetch()}
-        emptyText={
-          hasFilters
-            ? "Không tìm thấy đơn hàng phù hợp với bộ lọc."
-            : "Chưa có đơn hàng nào."
-        }
-        emptyAction={
-          hasFilters ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setBuyerIdInput("");
-                setSellerIdInput("");
-                updateUrl({
-                  status: undefined,
-                  buyerId: undefined,
-                  sellerId: undefined,
-                  fromDate: undefined,
-                  toDate: undefined,
-                  page: 0,
-                });
-              }}
-            >
-              Xóa bộ lọc
+      <div className="hidden md:block">
+        <DataTable
+          columns={columns}
+          data={orders}
+          keyExtractor={(row) => row.id}
+          loading={isLoading}
+          error={errorMessage}
+          onRetry={() => refetch()}
+          emptyText={
+            hasFilters
+              ? "Không tìm thấy đơn hàng phù hợp với bộ lọc."
+              : "Chưa có đơn hàng nào."
+          }
+          emptyAction={
+            hasFilters ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setBuyerIdInput("");
+                  setSellerIdInput("");
+                  updateUrl({
+                    status: undefined,
+                    buyerId: undefined,
+                    sellerId: undefined,
+                    fromDate: undefined,
+                    toDate: undefined,
+                    page: 0,
+                  });
+                }}
+              >
+                Xóa bộ lọc
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+
+      {/* Thẻ mobile */}
+      <div className="space-y-3 md:hidden">
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, idx) => (
+            <Card key={idx} className="p-4 space-y-3">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-12 w-full rounded-lg" />
+            </Card>
+          ))
+        ) : errorMessage ? (
+          <Card className="p-6 text-center space-y-3">
+            <p className="text-body text-danger font-medium">{errorMessage}</p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Thử lại
             </Button>
-          ) : undefined
-        }
-      />
+          </Card>
+        ) : orders.length === 0 ? (
+          <Card className="p-6 text-center space-y-3">
+            <p className="text-body text-text-tertiary">
+              {hasFilters
+                ? "Không tìm thấy đơn hàng phù hợp với bộ lọc."
+                : "Chưa có đơn hàng nào."}
+            </p>
+          </Card>
+        ) : (
+          orders.map((row) => (
+            <Card key={row.id} className="p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <Link
+                    href={`/admin/orders/${row.id}`}
+                    className="block text-small font-semibold text-text hover:text-primary-600 line-clamp-2"
+                  >
+                    {row.title}
+                  </Link>
+                  <p className="text-caption text-text-tertiary tabular">
+                    {formatDisplayCode("ORD", row.id)} ·{" "}
+                    {formatDateTime(row.createdAt, "DD/MM/YY HH:mm")}
+                  </p>
+                </div>
+                <StatusBadge statusType="order" value={row.status} />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-subtle p-3 text-caption">
+                <div>
+                  <span className="text-text-tertiary">Người mua</span>
+                  <p className="font-medium text-text truncate">{row.buyer.fullName}</p>
+                </div>
+                <div>
+                  <span className="text-text-tertiary">Người bán</span>
+                  <p className="font-medium text-text truncate">{row.seller.fullName}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-border-subtle pt-3">
+                <span className="text-small font-bold text-primary-700 tabular">
+                  {formatMoney(row.finalPrice)}
+                </span>
+                <Link
+                  href={`/admin/orders/${row.id}`}
+                  className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-brand px-4 text-small font-medium text-text hover:bg-surface-subtle"
+                >
+                  Xem chi tiết
+                </Link>
+              </div>
+            </Card>
+          ))
+        )}
+      </div>
 
       {totalPages > 1 && (
         <Pagination

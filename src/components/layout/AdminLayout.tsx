@@ -91,6 +91,7 @@ function AdminLayoutInner({ children, pendingReports = 0 }: AdminLayoutProps) {
           <Link
             key={item.href}
             href={item.href}
+            aria-current={active ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
               "flex h-11 items-center justify-between rounded-md px-3 text-small font-medium transition-colors",

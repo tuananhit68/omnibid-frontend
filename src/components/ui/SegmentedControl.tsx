@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string>({
       aria-label={ariaLabel}
       onKeyDown={handleKeyDown}
       className={cn(
-        "inline-flex flex-wrap items-center gap-1 rounded-lg bg-surface-subtle p-1",
+        "inline-flex flex-nowrap max-w-full overflow-x-auto no-scrollbar items-center gap-1 rounded-lg bg-surface-subtle p-1",
         className
       )}
     >
@@ -72,7 +72,7 @@ export function SegmentedControl<T extends string>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-md px-3.5 text-small font-medium transition-all",
+              "inline-flex shrink-0 whitespace-nowrap min-h-11 md:min-h-9 items-center gap-1.5 rounded-md px-3.5 text-small font-medium transition-all",
               "focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2",
               selected
                 ? "bg-surface text-text shadow-xs"

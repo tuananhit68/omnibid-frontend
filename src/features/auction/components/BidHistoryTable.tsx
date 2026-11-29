@@ -71,7 +71,7 @@ export function BidHistoryTable({
               >
                 <td
                   className="px-3 py-3 text-small text-text-secondary tabular whitespace-nowrap"
-                  title={formatDateTime(bid.createdAt)}
+                  title={formatDateTime(bid.createdAt, "DD/MM/YYYY HH:mm:ss.SSS")}
                 >
                   {formatBidTimestamp(bid.createdAt)}
                 </td>

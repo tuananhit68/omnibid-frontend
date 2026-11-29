@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { MyAuctionManageClient } from "@/features/auction";
 
 export const metadata: Metadata = {
-  title: "Quản lý phiên đấu giá — Omnibid",
+  title: "Quản lý phiên đấu giá | OmniBid",
 };
 
 export default async function MyAuctionDetailPage({

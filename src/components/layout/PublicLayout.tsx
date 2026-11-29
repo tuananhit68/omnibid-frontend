@@ -103,6 +103,7 @@ export function PublicHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
                     "inline-flex h-9 items-center rounded-md px-3 text-small font-medium transition-colors",
                     active
@@ -130,7 +131,7 @@ export function PublicHeader() {
                 type="search"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Tìm phiên đấu giá…"
+                placeholder="Tìm phiên…"
                 aria-label="Tìm phiên đấu giá"
                 className="h-10 w-full rounded-md border border-border-brand bg-surface-subtle pl-9 pr-3 text-body-lg md:text-small text-text placeholder:text-text-placeholder focus-visible:bg-surface focus-visible:border-primary-600 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
               />
@@ -336,16 +337,28 @@ export function PublicHeader() {
           </form>
 
           <nav aria-label="Điều hướng di động" className="flex flex-col gap-1">
-            {PUBLIC_NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileNavOpen(false)}
-                className="flex min-h-11 items-center rounded-md px-3 py-2 text-body font-medium text-text hover:bg-surface-subtle"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {PUBLIC_NAV.map((item) => {
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setMobileNavOpen(false)}
+                  className={cn(
+                    "flex min-h-11 items-center rounded-md px-3 py-2 text-body font-medium",
+                    active
+                      ? "bg-primary-50 text-primary-600"
+                      : "text-text hover:bg-surface-subtle"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="border-t border-border-subtle pt-3">

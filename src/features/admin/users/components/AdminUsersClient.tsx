@@ -14,6 +14,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SearchIcon } from "@/components/icons";
 import {
@@ -154,6 +155,7 @@ export function AdminUsersClient() {
         key: "actions",
         header: "Thao tác",
         align: "right",
+        sticky: "right",
         render: (row) => {
           const isSelf = currentUser?.id === row.id;
           if (row.role === UserRole.ADMIN || isSelf) {
@@ -208,10 +210,14 @@ export function AdminUsersClient() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-h1 text-text">Quản lý người dùng</h1>
-          <p className="mt-1 text-small text-text-secondary">
-            Tổng cộng {totalElements} tài khoản
-            {isFetching && !isLoading ? " · Đang cập nhật..." : ""}
-          </p>
+          {isLoading ? (
+            <Skeleton className="mt-2 h-4 w-40" />
+          ) : (
+            <p className="mt-1 text-small text-text-secondary">
+              Tổng cộng {totalElements} tài khoản
+              {isFetching ? " · Đang cập nhật..." : ""}
+            </p>
+          )}
         </div>
       </div>
 
@@ -264,38 +270,156 @@ export function AdminUsersClient() {
         </div>
       </Card>
 
-      <DataTable
-        columns={columns}
-        data={users}
-        keyExtractor={(row) => row.id}
-        loading={isLoading}
-        error={errorMessage}
-        onRetry={() => refetch()}
-        emptyText={
-          hasFilters
-            ? "Không tìm thấy người dùng phù hợp với bộ lọc."
-            : "Chưa có tài khoản người dùng nào."
-        }
-        emptyAction={
-          hasFilters ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setKeywordInput("");
-                updateUrl({
-                  keyword: undefined,
-                  status: undefined,
-                  role: undefined,
-                  page: 0,
-                });
-              }}
-            >
-              Xóa bộ lọc
+      <div className="hidden md:block">
+        <DataTable
+          columns={columns}
+          data={users}
+          keyExtractor={(row) => row.id}
+          loading={isLoading}
+          error={errorMessage}
+          onRetry={() => refetch()}
+          emptyText={
+            hasFilters
+              ? "Không tìm thấy người dùng phù hợp với bộ lọc."
+              : "Chưa có tài khoản người dùng nào."
+          }
+          emptyAction={
+            hasFilters ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setKeywordInput("");
+                  updateUrl({
+                    keyword: undefined,
+                    status: undefined,
+                    role: undefined,
+                    page: 0,
+                  });
+                }}
+              >
+                Xóa bộ lọc
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+
+      {/* Thẻ mobile */}
+      <div className="space-y-3 md:hidden">
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, idx) => (
+            <Card key={idx} className="p-4 space-y-3">
+              <div className="flex items-center gap-3">
+                <Skeleton className="size-10 rounded-full shrink-0" />
+                <div className="flex-1 space-y-1.5">
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-3.5 w-3/4" />
+                </div>
+              </div>
+              <Skeleton className="h-9 w-full" />
+            </Card>
+          ))
+        ) : errorMessage ? (
+          <Card className="p-6 text-center space-y-3">
+            <p className="text-body text-danger font-medium">{errorMessage}</p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Thử lại
             </Button>
-          ) : undefined
-        }
-      />
+          </Card>
+        ) : users.length === 0 ? (
+          <Card className="p-6 text-center space-y-3">
+            <p className="text-body text-text-tertiary">
+              {hasFilters
+                ? "Không tìm thấy người dùng phù hợp với bộ lọc."
+                : "Chưa có tài khoản người dùng nào."}
+            </p>
+            {hasFilters && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setKeywordInput("");
+                  updateUrl({
+                    keyword: undefined,
+                    status: undefined,
+                    role: undefined,
+                    page: 0,
+                  });
+                }}
+              >
+                Xóa bộ lọc
+              </Button>
+            )}
+          </Card>
+        ) : (
+          users.map((row) => {
+            const isSelf = currentUser?.id === row.id;
+            const canToggle = row.role !== UserRole.ADMIN && !isSelf;
+            return (
+              <Card key={row.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Avatar src={row.avatarUrl} name={row.fullName} size="sm" />
+                    <div className="min-w-0">
+                      <p className="text-small font-semibold text-text truncate">
+                        {row.fullName}
+                      </p>
+                      <p className="text-caption text-text-tertiary truncate">
+                        {row.email}
+                      </p>
+                    </div>
+                  </div>
+                  <StatusBadge statusType="user" value={row.status} />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary">
+                  <span className="tabular">
+                    {formatDisplayCode("USR", row.id)} · {USER_ROLE_LABEL[row.role]}
+                  </span>
+                  <span className="tabular">
+                    {formatDateTime(row.createdAt, "DD/MM/YY HH:mm")}
+                  </span>
+                </div>
+
+                {canToggle && (
+                  <div className="border-t border-border-subtle pt-3 flex justify-end">
+                    {row.status === UserStatus.ACTIVE ? (
+                      <Button
+                        variant="danger-soft"
+                        size="md"
+                        onClick={() =>
+                          setBanTarget({
+                            id: row.id,
+                            fullName: row.fullName,
+                            email: row.email,
+                          })
+                        }
+                      >
+                        Khóa tài khoản
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="md"
+                        onClick={() =>
+                          setUnbanTarget({
+                            id: row.id,
+                            fullName: row.fullName,
+                            email: row.email,
+                          })
+                        }
+                      >
+                        Mở khóa
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </Card>
+            );
+          })
+        )}
+      </div>
 
       {totalPages > 1 && (
         <Pagination

@@ -19,6 +19,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useDebouncedValue } from "../../shared/useDebouncedValue";
 import { useAdminAuctions } from "../hooks";
@@ -187,10 +188,14 @@ export function AdminAuctionsClient() {
     <div className="space-y-6">
       <div>
         <h1 className="text-h1 text-text">Quản lý phiên đấu giá</h1>
-        <p className="mt-1 text-small text-text-secondary">
-          Tổng cộng {totalElements} phiên
-          {isFetching && !isLoading ? " · Đang cập nhật..." : ""}
-        </p>
+        {isLoading ? (
+          <Skeleton className="mt-2 h-4 w-40" />
+        ) : (
+          <p className="mt-1 text-small text-text-secondary">
+            Tổng cộng {totalElements} phiên
+            {isFetching ? " · Đang cập nhật..." : ""}
+          </p>
+        )}
       </div>
 
       <Card className="p-4">
@@ -244,39 +249,114 @@ export function AdminAuctionsClient() {
         </div>
       </Card>
 
-      <DataTable
-        columns={columns}
-        data={auctions}
-        keyExtractor={(row) => row.id}
-        loading={isLoading}
-        error={errorMessage}
-        onRetry={() => refetch()}
-        emptyText={
-          hasFilters
-            ? "Không tìm thấy phiên đấu giá phù hợp với bộ lọc."
-            : "Chưa có phiên đấu giá nào."
-        }
-        emptyAction={
-          hasFilters ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setKeywordInput("");
-                setSellerIdInput("");
-                updateUrl({
-                  keyword: undefined,
-                  status: undefined,
-                  sellerId: undefined,
-                  page: 0,
-                });
-              }}
-            >
-              Xóa bộ lọc
+      <div className="hidden md:block">
+        <DataTable
+          columns={columns}
+          data={auctions}
+          keyExtractor={(row) => row.id}
+          loading={isLoading}
+          error={errorMessage}
+          onRetry={() => refetch()}
+          emptyText={
+            hasFilters
+              ? "Không tìm thấy phiên đấu giá phù hợp với bộ lọc."
+              : "Chưa có phiên đấu giá nào."
+          }
+          emptyAction={
+            hasFilters ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setKeywordInput("");
+                  setSellerIdInput("");
+                  updateUrl({
+                    keyword: undefined,
+                    status: undefined,
+                    sellerId: undefined,
+                    page: 0,
+                  });
+                }}
+              >
+                Xóa bộ lọc
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+
+      {/* Thẻ mobile */}
+      <div className="space-y-3 md:hidden">
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, idx) => (
+            <Card key={idx} className="p-4 space-y-3">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-12 w-full rounded-lg" />
+            </Card>
+          ))
+        ) : errorMessage ? (
+          <Card className="p-6 text-center space-y-3">
+            <p className="text-body text-danger font-medium">{errorMessage}</p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Thử lại
             </Button>
-          ) : undefined
-        }
-      />
+          </Card>
+        ) : auctions.length === 0 ? (
+          <Card className="p-6 text-center space-y-3">
+            <p className="text-body text-text-tertiary">
+              {hasFilters
+                ? "Không tìm thấy phiên đấu giá phù hợp với bộ lọc."
+                : "Chưa có phiên đấu giá nào."}
+            </p>
+          </Card>
+        ) : (
+          auctions.map((row) => (
+            <Card key={row.id} className="p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <Link
+                    href={`/admin/auctions/${row.id}`}
+                    className="block text-small font-semibold text-text hover:text-primary-600 line-clamp-2"
+                  >
+                    {row.title}
+                  </Link>
+                  <p className="text-caption text-text-tertiary tabular">
+                    {formatDisplayCode("AUC", row.id)} · {row.seller.fullName}
+                  </p>
+                </div>
+                <StatusBadge statusType="auction" value={row.status} />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-subtle p-3 text-caption">
+                <div>
+                  <span className="text-text-tertiary">Giá hiện tại</span>
+                  <p className="font-semibold text-primary-700 tabular">
+                    {formatMoney(row.currentPrice)}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-text-tertiary">Lượt đặt</span>
+                  <p className="font-medium text-text tabular">
+                    {formatNumber(row.bidCount)} lượt
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-border-subtle pt-3">
+                <span className="text-caption text-text-tertiary tabular">
+                  Kết thúc {formatDateTime(row.endTime, "DD/MM/YY HH:mm")}
+                </span>
+                <Link
+                  href={`/admin/auctions/${row.id}`}
+                  className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-brand px-4 text-small font-medium text-text hover:bg-surface-subtle"
+                >
+                  Xem chi tiết
+                </Link>
+              </div>
+            </Card>
+          ))
+        )}
+      </div>
 
       {totalPages > 1 && (
         <Pagination

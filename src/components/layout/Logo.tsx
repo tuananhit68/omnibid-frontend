@@ -11,7 +11,7 @@ export function Logo({ href = "/", className }: LogoProps) {
     <Link
       href={href}
       className={cn(
-        "inline-flex items-center gap-2 font-bold text-h2 tracking-tight text-primary-700 select-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-md",
+        "inline-flex min-h-11 items-center gap-2 font-bold text-h2 tracking-tight text-primary-700 select-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-md",
         className
       )}
       aria-label="OmniBid Trang chủ"

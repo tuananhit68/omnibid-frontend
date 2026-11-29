@@ -32,7 +32,7 @@ export function AuthLayout({
         <Logo />
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-small font-medium text-text-secondary hover:text-primary-600"
+          className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 text-small font-medium text-text-secondary hover:text-primary-600 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-md"
         >
           <ChevronLeftIcon className="size-4" />
           <span>Về trang chủ</span>

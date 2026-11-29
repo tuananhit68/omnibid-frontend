@@ -16,16 +16,16 @@ export async function generateMetadata({
   const { id } = await params;
   const auctionId = Number(id);
   if (!Number.isInteger(auctionId) || auctionId <= 0) {
-    return { title: "Không tìm thấy phiên đấu giá" };
+    return { title: "Không tìm thấy phiên đấu giá | OmniBid" };
   }
 
   const result = await fetchAuctionDetailServer(auctionId);
   if (!result.data) {
-    return { title: `Phiên đấu giá #${auctionId}` };
+    return { title: `Phiên đấu giá #${auctionId} | OmniBid` };
   }
 
   return {
-    title: result.data.title,
+    title: `${result.data.title} | OmniBid`,
     description: result.data.description.slice(0, 160),
   };
 }

@@ -466,6 +466,7 @@ export function AuctionDetailClient({
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className="min-h-11 md:min-h-8"
                   leftIcon={<FlagIcon className="size-4" />}
                   onClick={() => setReportOpen(true)}
                 >
@@ -477,6 +478,7 @@ export function AuctionDetailClient({
                   className={getButtonClassName({
                     variant: "ghost",
                     size: "sm",
+                    className: "min-h-11 md:min-h-8",
                   })}
                 >
                   <FlagIcon className="size-4" />

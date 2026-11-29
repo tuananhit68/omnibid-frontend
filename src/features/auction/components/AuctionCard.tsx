@@ -81,7 +81,7 @@ export function AuctionCard({ auction }: AuctionCardProps) {
           </div>
           <Link
             href={`/auctions/${auction.id}`}
-            className="block text-h4 text-text hover:text-primary-600 line-clamp-2 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-xs"
+            className="block min-h-11 md:min-h-0 text-h4 text-text hover:text-primary-600 line-clamp-2 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-xs"
           >
             {auction.title}
           </Link>

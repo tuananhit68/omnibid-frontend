@@ -152,7 +152,7 @@ export function NotificationsClient() {
           }
           className="w-auto"
         >
-          <TabList variant="segmented">
+          <TabList variant="segmented" aria-label="Lọc thông báo theo trạng thái đọc">
             <TabTrigger value="all" variant="segmented">
               Tất cả
             </TabTrigger>

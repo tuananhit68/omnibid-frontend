@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui";
 import { AuctionCreateClient } from "@/features/auction/components/AuctionCreateClient";
 
 export const metadata: Metadata = {
-  title: "Tạo phiên đấu giá — Omnibid",
+  title: "Tạo phiên đấu giá | OmniBid",
 };
 
 export default function NewAuctionPage() {

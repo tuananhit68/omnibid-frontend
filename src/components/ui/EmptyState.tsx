@@ -27,7 +27,7 @@ export function EmptyState({
       <div className="size-12 rounded-full bg-surface-muted flex items-center justify-center text-text-tertiary mb-3.5 [&>svg]:size-6">
         {icon || <InfoIcon />}
       </div>
-      <h4 className="text-h4 font-semibold text-text">{title}</h4>
+      <h2 className="text-h4 font-semibold text-text">{title}</h2>
       {description && (
         <p className="mt-1 text-small text-text-tertiary max-w-sm">
           {description}

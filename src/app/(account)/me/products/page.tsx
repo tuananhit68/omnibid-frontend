@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui";
 import { MyProductsClient } from "@/features/product";
 
 export const metadata: Metadata = {
-  title: "Sản phẩm của tôi — Omnibid",
+  title: "Sản phẩm của tôi | OmniBid",
 };
 
 export default function MyProductsPage() {

@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui";
 import { MyAuctionsClient } from "@/features/auction";
 
 export const metadata: Metadata = {
-  title: "Phiên của tôi — Omnibid",
+  title: "Phiên của tôi | OmniBid",
 };
 
 export default function MyAuctionsPage() {
