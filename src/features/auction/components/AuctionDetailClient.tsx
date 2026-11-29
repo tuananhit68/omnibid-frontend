@@ -188,7 +188,7 @@ export function AuctionDetailClient({
   };
 
   return (
-    <div className={showMobileStickyBidBar ? "space-y-6 pb-20 lg:pb-0" : "space-y-6"}>
+    <div className={showMobileStickyBidBar ? "space-y-6 pb-28 lg:pb-0" : "space-y-6"}>
       {/* Đầu trang */}
       <div className="space-y-2.5">
         <Breadcrumb
@@ -233,7 +233,7 @@ export function AuctionDetailClient({
         {/* 2. Card giá + đặt giá + báo cáo */}
         <div
           id="bid-card"
-          className="min-w-0 space-y-4 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-20"
+          className="min-w-0 scroll-mt-20 space-y-4 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-20"
         >
           <Card className="space-y-5">
             <PricePanel
@@ -537,10 +537,10 @@ export function AuctionDetailClient({
 
       {/* Thanh đáy cố định trên mobile */}
       {showMobileStickyBidBar && (
-        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-border-brand bg-surface px-4 py-3 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 border-t border-border-brand bg-surface px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3 lg:hidden">
           <div className="min-w-0">
             <span className="label block">Giá hiện tại</span>
-            <p className="text-h4 font-bold text-primary-700 tabular truncate">
+            <p className="text-h4 font-bold text-primary-700 tabular whitespace-nowrap">
               {formatMoney(auction.currentPrice)}
             </p>
           </div>
@@ -550,7 +550,7 @@ export function AuctionDetailClient({
               variant="primary"
               size="lg"
               onClick={scrollToBidCard}
-              className="shrink-0 px-6"
+              className="shrink-0 px-5 sm:px-6"
             >
               Đặt giá
             </Button>
@@ -560,10 +560,11 @@ export function AuctionDetailClient({
               className={getButtonClassName({
                 variant: "primary",
                 size: "lg",
-                className: "shrink-0",
+                className: "shrink-0 px-4 sm:px-5",
               })}
             >
-              Đăng nhập để đặt giá
+              <span className="sm:hidden">Đăng nhập</span>
+              <span className="hidden sm:inline">Đăng nhập để đặt giá</span>
             </Link>
           )}
         </div>

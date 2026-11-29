@@ -94,37 +94,22 @@ export function AdminAuctionsClient() {
   const columns: Column<AdminAuctionItem>[] = useMemo(
     () => [
       {
-        key: "id",
-        header: "Mã",
-        render: (row) => (
-          <Link
-            href={`/admin/auctions/${row.id}`}
-            className="text-small font-semibold text-text-link hover:underline tabular"
-          >
-            {formatDisplayCode("AUC", row.id)}
-          </Link>
-        ),
-      },
-      {
         key: "title",
-        header: "Sản phẩm",
-        className: "max-w-xs",
+        header: "Phiên đấu giá",
+        className: "max-w-52",
         render: (row) => (
-          <Link
-            href={`/admin/auctions/${row.id}`}
-            className="block truncate font-medium text-text hover:text-primary-600"
-          >
-            {row.title}
-          </Link>
-        ),
-      },
-      {
-        key: "seller",
-        header: "Người bán",
-        render: (row) => (
-          <span className="text-small text-text-secondary">
-            {row.seller.fullName}
-          </span>
+          <div className="min-w-0 max-w-52">
+            <Link
+              href={`/admin/auctions/${row.id}`}
+              title={row.title}
+              className="block truncate font-medium text-text hover:text-primary-600"
+            >
+              {row.title}
+            </Link>
+            <span className="text-caption text-text-tertiary tabular">
+              {formatDisplayCode("AUC", row.id)} · {row.seller.fullName}
+            </span>
+          </div>
         ),
       },
       {
@@ -158,21 +143,15 @@ export function AdminAuctionsClient() {
         ),
       },
       {
-        key: "startTime",
-        header: "Bắt đầu",
+        key: "timeRange",
+        header: "Thời gian",
         render: (row) => (
-          <span className="text-small text-text-secondary tabular">
-            {formatDateTime(row.startTime)}
-          </span>
-        ),
-      },
-      {
-        key: "endTime",
-        header: "Kết thúc",
-        render: (row) => (
-          <span className="text-small text-text-secondary tabular">
-            {formatDateTime(row.endTime)}
-          </span>
+          <div className="text-caption text-text-secondary tabular leading-snug">
+            <div>{formatDateTime(row.startTime, "DD/MM/YY HH:mm")}</div>
+            <div className="text-text-tertiary">
+              → {formatDateTime(row.endTime, "DD/MM/YY HH:mm")}
+            </div>
+          </div>
         ),
       },
       {
@@ -184,6 +163,7 @@ export function AdminAuctionsClient() {
         key: "actions",
         header: "Thao tác",
         align: "right",
+        sticky: "right",
         render: (row) => (
           <Link
             href={`/admin/auctions/${row.id}`}

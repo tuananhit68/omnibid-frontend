@@ -13,6 +13,7 @@ import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { FilterIcon, SearchIcon, SpinnerIcon } from "@/components/icons";
 import { isApiError } from "@/lib/api/types";
 import { dayjs, toBackendDateTimeString } from "@/lib/format";
+import { AuctionStatus } from "@/types/enums";
 import { useAuctions, useCategories } from "../hooks";
 import type { AuctionSortOption } from "../types";
 import { AuctionCard } from "./AuctionCard";
@@ -150,7 +151,13 @@ export function AuctionListClient() {
     setMobileFilterOpen(false);
   };
 
-  const auctions = data?.content ?? [];
+  const auctions = useMemo(() => {
+    const raw = data?.content ?? [];
+    if (status) return raw;
+    const rank = (s: AuctionStatus) =>
+      s === AuctionStatus.ACTIVE ? 0 : s === AuctionStatus.SCHEDULED ? 1 : 2;
+    return [...raw].sort((a, b) => rank(a.status) - rank(b.status));
+  }, [data?.content, status]);
   const totalElements = data?.totalElements ?? 0;
 
   return (

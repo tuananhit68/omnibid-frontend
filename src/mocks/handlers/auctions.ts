@@ -105,7 +105,17 @@ export function handleGetAuctions(params: URLSearchParams): Page<AuctionSummary>
     return true;
   });
 
+  const statusPriority = (s: AuctionStatus): number => {
+    if (s === AuctionStatus.ACTIVE) return 0;
+    if (s === AuctionStatus.SCHEDULED) return 1;
+    return 2;
+  };
+
   list = [...list].sort((a, b) => {
+    if (!statusParam) {
+      const diff = statusPriority(a.status) - statusPriority(b.status);
+      if (diff !== 0) return diff;
+    }
     switch (sort) {
       case "createdAt,desc":
         return Date.parse(b.createdAt) - Date.parse(a.createdAt);

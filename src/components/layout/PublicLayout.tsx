@@ -117,8 +117,8 @@ export function PublicHeader() {
           </nav>
         </div>
 
-        {/* Ô tìm kiếm (ẩn trên trang chủ vì hero đã có ô tìm kiếm chính) */}
-        {pathname !== "/" && (
+        {/* Ô tìm kiếm (ẩn trên trang chủ và /auctions vì đã có ô tìm kiếm chính) */}
+        {pathname !== "/" && pathname !== "/auctions" && (
           <form
             onSubmit={handleSearch}
             role="search"

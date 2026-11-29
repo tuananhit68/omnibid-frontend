@@ -27,3 +27,4 @@ export * from "./OrderProgress";
 export * from "./ImageUploader";
 export * from "./CategoryIcon";
 export * from "./Avatar";
+export * from "./SafeImage";

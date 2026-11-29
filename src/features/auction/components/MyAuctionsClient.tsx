@@ -125,8 +125,9 @@ export function MyAuctionsClient() {
     {
       key: "product",
       header: "Sản phẩm",
+      className: "max-w-52",
       render: (row) => (
-        <div className="flex items-center gap-3 min-w-52">
+        <div className="flex items-center gap-3 min-w-0 max-w-52">
           <div className="size-12 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-surface-subtle">
             {row.primaryImageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -146,7 +147,8 @@ export function MyAuctionsClient() {
           <div className="min-w-0">
             <Link
               href={`/me/auctions/${row.id}`}
-              className="text-small font-semibold text-text hover:text-primary-600 line-clamp-2 transition-colors"
+              title={row.title}
+              className="block truncate text-small font-semibold text-text hover:text-primary-600 transition-colors"
             >
               {row.title}
             </Link>
@@ -188,21 +190,15 @@ export function MyAuctionsClient() {
       ),
     },
     {
-      key: "startTime",
-      header: "Bắt đầu",
+      key: "timeRange",
+      header: "Thời gian",
       render: (row) => (
-        <span className="text-caption text-text-secondary tabular whitespace-nowrap">
-          {formatDateTime(row.startTime)}
-        </span>
-      ),
-    },
-    {
-      key: "endTime",
-      header: "Kết thúc",
-      render: (row) => (
-        <span className="text-caption text-text-secondary tabular whitespace-nowrap">
-          {formatDateTime(row.endTime)}
-        </span>
+        <div className="text-caption text-text-secondary tabular leading-snug">
+          <div>{formatDateTime(row.startTime, "DD/MM/YY HH:mm")}</div>
+          <div className="text-text-tertiary">
+            → {formatDateTime(row.endTime, "DD/MM/YY HH:mm")}
+          </div>
+        </div>
       ),
     },
     {
@@ -222,6 +218,7 @@ export function MyAuctionsClient() {
     {
       key: "actions",
       header: "Thao tác",
+      sticky: "right",
       render: (row) => renderActions(row),
     },
   ];

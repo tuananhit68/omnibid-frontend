@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { getButtonClassName } from "@/components/ui/Button";
 import { useSharedNowMs } from "@/components/ui/CountdownTimer";
 import { calculateCountdown, formatDateTime, formatMoney } from "@/lib/format";
@@ -58,20 +59,13 @@ export function AuctionCard({ auction }: AuctionCardProps) {
         aria-hidden="true"
         className="relative block aspect-4/3 w-full overflow-hidden bg-surface-subtle"
       >
-        {auction.primaryImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={auction.primaryImageUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center text-caption text-text-tertiary">
-            Chưa có ảnh
-          </div>
-        )}
+        <SafeImage
+          src={auction.primaryImageUrl}
+          alt=""
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="size-full object-cover"
+        />
         <div className="absolute left-3 top-3">
           <StatusBadge statusType="auction" value={auction.status} />
         </div>

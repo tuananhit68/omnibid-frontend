@@ -2,6 +2,7 @@
 
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDateTime, formatMoney } from "@/lib/format";
+import type { OrderStatus } from "@/types/enums";
 import type { MyBidItem } from "../types";
 import {
   MyBidActionLink,
@@ -9,7 +10,13 @@ import {
   MyBidPositionCell,
 } from "./MyBidParts";
 
-export function MyBidMobileCard({ row }: { row: MyBidItem }) {
+export function MyBidMobileCard({
+  row,
+  orderStatus,
+}: {
+  row: MyBidItem;
+  orderStatus?: OrderStatus;
+}) {
   return (
     <div className="p-4 border-b border-border-subtle last:border-b-0 space-y-3">
       <div className="flex items-start justify-between gap-2">
@@ -37,7 +44,7 @@ export function MyBidMobileCard({ row }: { row: MyBidItem }) {
             {formatDateTime(row.createdAt)}
           </span>
         </div>
-        <MyBidActionLink row={row} touchSize="md" />
+        <MyBidActionLink row={row} orderStatus={orderStatus} touchSize="md" />
       </div>
     </div>
   );

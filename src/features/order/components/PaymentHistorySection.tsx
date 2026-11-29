@@ -63,6 +63,7 @@ export function PaymentHistorySection({ orderId }: { orderId: number }) {
       {
         key: "failureReason",
         header: "Lý do",
+        className: "whitespace-normal max-w-56",
         render: (row) => (
           <span className="text-small text-text-secondary">
             {row.failureReason ?? "—"}

@@ -107,28 +107,22 @@ export function AdminOrdersClient() {
   const columns: Column<OrderSummary>[] = useMemo(
     () => [
       {
-        key: "id",
-        header: "Mã đơn",
-        render: (row) => (
-          <Link
-            href={`/admin/orders/${row.id}`}
-            className="text-small font-semibold text-text-link hover:underline tabular"
-          >
-            {formatDisplayCode("ORD", row.id)}
-          </Link>
-        ),
-      },
-      {
         key: "title",
-        header: "Sản phẩm",
-        className: "max-w-xs",
+        header: "Đơn hàng",
+        className: "max-w-52",
         render: (row) => (
-          <Link
-            href={`/admin/orders/${row.id}`}
-            className="block truncate font-medium text-text hover:text-primary-600"
-          >
-            {row.title}
-          </Link>
+          <div className="min-w-0 max-w-52">
+            <Link
+              href={`/admin/orders/${row.id}`}
+              title={row.title}
+              className="block truncate font-medium text-text hover:text-primary-600"
+            >
+              {row.title}
+            </Link>
+            <span className="text-caption text-text-tertiary tabular">
+              {formatDisplayCode("ORD", row.id)}
+            </span>
+          </div>
         ),
       },
       {
@@ -169,7 +163,7 @@ export function AdminOrdersClient() {
         header: "Ngày tạo",
         render: (row) => (
           <span className="text-small text-text-secondary tabular">
-            {formatDateTime(row.createdAt)}
+            {formatDateTime(row.createdAt, "DD/MM/YY HH:mm")}
           </span>
         ),
       },
@@ -177,6 +171,7 @@ export function AdminOrdersClient() {
         key: "actions",
         header: "Thao tác",
         align: "right",
+        sticky: "right",
         render: (row) => (
           <Link
             href={`/admin/orders/${row.id}`}

@@ -61,14 +61,14 @@ export function PricePanel({
 
         <div className="rounded-lg bg-surface-subtle px-3 py-2.5">
           <span className="label block">Giá khởi điểm</span>
-          <span className="text-small font-semibold text-text tabular">
+          <span className="text-caption sm:text-small font-semibold text-text tabular whitespace-nowrap">
             {formatMoney(startPrice)}
           </span>
         </div>
 
         <div className="rounded-lg bg-surface-subtle px-3 py-2.5">
           <span className="label block">Bước giá</span>
-          <span className="text-small font-semibold text-text tabular">
+          <span className="text-caption sm:text-small font-semibold text-text tabular whitespace-nowrap">
             {formatMoney(bidIncrement)}
           </span>
         </div>

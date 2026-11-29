@@ -1,20 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { IS_MOCK_MODE } from "@/lib/api/client";
 import type { AdminProductItem } from "@/lib/api/contract";
 import { isApiError } from "@/lib/api/types";
 import { formatDateTime, formatDisplayCode } from "@/lib/format";
 import { PRODUCT_STATUS_META, ProductStatus } from "@/types/enums";
-import { BoxIcon, SearchIcon } from "@/components/icons";
+import { SearchIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { Select } from "@/components/ui/Select";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAdminCategories } from "../../categories/hooks";
@@ -103,31 +102,25 @@ export function AdminProductsClient() {
         header: "Ảnh",
         render: (row) => (
           <div className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-surface-subtle">
-            {row.primaryImageUrl ? (
-              <Image
-                src={row.primaryImageUrl}
-                alt={row.title}
-                fill
-                sizes="40px"
-                unoptimized={IS_MOCK_MODE}
-                className="object-cover"
-              />
-            ) : (
-              <div className="flex size-full items-center justify-center text-text-tertiary">
-                <BoxIcon className="size-4" />
-              </div>
-            )}
+            <SafeImage
+              src={row.primaryImageUrl}
+              alt={row.title}
+              fill
+              sizes="40px"
+              iconClassName="size-4"
+            />
           </div>
         ),
       },
       {
         key: "title",
         header: "Sản phẩm",
-        className: "max-w-xs",
+        className: "max-w-52",
         render: (row) => (
-          <div className="min-w-0">
+          <div className="min-w-0 max-w-52">
             <Link
               href={`/admin/products/${row.id}`}
+              title={row.title}
               className="block truncate font-medium text-text hover:text-primary-600"
             >
               {row.title}
@@ -164,7 +157,7 @@ export function AdminProductsClient() {
         header: "Ngày tạo",
         render: (row) => (
           <span className="text-small text-text-secondary tabular">
-            {formatDateTime(row.createdAt)}
+            {formatDateTime(row.createdAt, "DD/MM/YY HH:mm")}
           </span>
         ),
       },
@@ -172,6 +165,7 @@ export function AdminProductsClient() {
         key: "actions",
         header: "Thao tác",
         align: "right",
+        sticky: "right",
         render: (row) => (
           <Link
             href={`/admin/products/${row.id}`}
