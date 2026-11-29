@@ -49,7 +49,6 @@ export function MyAuctionManageClient({ auctionId }: MyAuctionManageClientProps)
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [closingHint, setClosingHint] = useState(false);
 
   const detailQuery = useAuctionDetail(auctionId);
   const bidsQuery = useAuctionBidsInfinite(auctionId, 20);
@@ -259,20 +258,16 @@ export function MyAuctionManageClient({ auctionId }: MyAuctionManageClientProps)
               </span>
             </div>
             {isScheduled || isActive ? (
-              <div className="space-y-1">
+              <div>
                 <CountdownTimer
+                  compact
                   endTime={isScheduled ? auction.startTime : auction.endTime}
                   serverOffsetMs={serverOffsetMs}
+                  zeroText={isScheduled ? "Đang mở phiên…" : "Đang chốt phiên…"}
                   onExpire={() => {
-                    setClosingHint(true);
                     detailQuery.refetch();
                   }}
                 />
-                {closingHint && (
-                  <p className="text-caption text-warning-strong">
-                    {isScheduled ? "Đang mở phiên…" : "Đang chốt phiên…"}
-                  </p>
-                )}
               </div>
             ) : (
               <p className="text-small font-medium text-text tabular">
