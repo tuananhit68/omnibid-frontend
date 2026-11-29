@@ -495,10 +495,10 @@ export function OrderDetailClient({ orderId }: { orderId: number }) {
               variant="danger-soft"
               size="md"
               className="w-full"
+              leftIcon={<FlagIcon className="size-4" />}
               onClick={() => setReportOpen(true)}
             >
-              <FlagIcon className="size-4" />
-              <span>Báo cáo vi phạm</span>
+              Báo cáo vi phạm
             </Button>
           </Card>
         </aside>
