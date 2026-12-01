@@ -225,8 +225,13 @@ export function HomeClient({
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {endingSoonList.map((auction) => (
-              <AuctionCard key={auction.id} auction={auction} />
+            {endingSoonList.map((auction, index) => (
+              <AuctionCard
+                key={auction.id}
+                auction={auction}
+                priority={index < 4}
+                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+              />
             ))}
           </div>
         )}
@@ -266,7 +271,11 @@ export function HomeClient({
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {upcomingList.map((auction) => (
-              <AuctionCard key={auction.id} auction={auction} />
+              <AuctionCard
+                key={auction.id}
+                auction={auction}
+                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+              />
             ))}
           </div>
         )}

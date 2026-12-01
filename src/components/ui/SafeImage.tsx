@@ -85,6 +85,8 @@ export function SafeImage({
       height={fill ? undefined : height}
       sizes={sizes}
       priority={priority}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : undefined}
       unoptimized={isUnoptimized}
       onError={() => setErroredSrc(trimmedSrc)}
       className={cn("object-cover", className)}

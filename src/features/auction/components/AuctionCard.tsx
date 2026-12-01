@@ -12,6 +12,8 @@ import { ReserveBadge } from "./ReserveBadge";
 
 export interface AuctionCardProps {
   auction: AuctionSummary;
+  priority?: boolean;
+  sizes?: string;
 }
 
 function ActiveAuctionMeta({
@@ -37,7 +39,11 @@ function ActiveAuctionMeta({
   );
 }
 
-export function AuctionCard({ auction }: AuctionCardProps) {
+export function AuctionCard({
+  auction,
+  priority = false,
+  sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
+}: AuctionCardProps) {
   const isActive = auction.status === AuctionStatus.ACTIVE;
   const isScheduled = auction.status === AuctionStatus.SCHEDULED;
 
@@ -63,7 +69,8 @@ export function AuctionCard({ auction }: AuctionCardProps) {
           src={auction.primaryImageUrl}
           alt=""
           fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          priority={priority}
+          sizes={sizes}
           className="size-full object-cover"
         />
         <div className="absolute left-3 top-3">
