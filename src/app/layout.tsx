@@ -15,23 +15,31 @@ export const metadata: Metadata = {
   description: "Sàn đấu giá trực tuyến minh bạch, chuẩn xác và đáng tin cậy.",
   icons: {
     icon: [
-      { url: "/favicon.ico?v=2", sizes: "48x48" },
       {
-        url: "/favicon-32.png?v=2",
+        url: "/favicon-32.png?v=3",
         sizes: "32x32",
         type: "image/png",
         media: "(prefers-color-scheme: light)",
       },
       {
-        url: "/favicon-dark-32.png?v=2",
+        url: "/favicon-dark-32.png?v=3",
         sizes: "32x32",
         type: "image/png",
         media: "(prefers-color-scheme: dark)",
       },
-      { url: "/favicon.svg?v=2", type: "image/svg+xml" },
+      {
+        url: "/favicon-light.svg?v=3",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        url: "/favicon-dark.svg?v=3",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: dark)",
+      },
     ],
     apple: [
-      { url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" },
+      { url: "/apple-touch-icon.png?v=3", sizes: "180x180", type: "image/png" },
     ],
   },
   manifest: "/site.webmanifest",
