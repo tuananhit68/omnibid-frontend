@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 160" width="682" height="160" role="img" aria-labelledby="title">
+  <title id="title">OmniBid wordmark</title>
+  <g id="wordmark">
+    <path fill="#0037B0" fill-rule="evenodd" d="M 86 22 A 58 58 0 1 1 85.9 22 Z M 86 42 A 38 38 0 1 1 85.9 42 Z"/>
+    <path fill="#0037B0" d="M 162 136 V 58 H 181 V 59.8 A 36 36 0 0 1 224 67.1 A 36 36 0 0 1 286 92 V 136 H 266 V 92 A 16 16 0 0 0 234 92 V 136 H 214 V 92 A 16 16 0 0 0 182 92 V 136 Z"/>
+    <path fill="#0037B0" d="M 304 136 V 58 H 323 V 59.8 A 36 36 0 0 1 376 92 V 136 H 356 V 92 A 16 16 0 0 0 324 92 V 136 Z"/>
+    <path fill="#0037B0" d="M 394 58 H 414 V 136 H 394 Z"/>
+    <path fill="#0037B0" d="M 404 25 A 11 11 0 1 1 403.9 25 Z"/>
+    <path fill="#0037B0" fill-rule="evenodd" d="M 436 24 H 486 A 30 30 0 0 1 505.2 77 A 32 32 0 0 1 488 136 H 436 Z M 456 41 H 485 A 13 13 0 0 1 485 67 H 456 Z M 456 86 H 487 A 16 16 0 0 1 487 118 H 456 Z"/>
+    <path fill="#0037B0" d="M 538 58 H 558 V 136 H 538 Z"/>
+    <path fill="#0037B0" d="M 548 25 A 11 11 0 1 1 547.9 25 Z"/>
+    <path fill="#0037B0" fill-rule="evenodd" d="M 634 24 H 654 V 136 H 635 V 131.8 A 41 41 0 1 1 634 60.2 Z M 614 75 A 21 21 0 1 1 613.9 75 Z"/>
+  </g>
+</svg>

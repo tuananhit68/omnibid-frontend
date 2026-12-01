@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">OmniBid logo symbol (reversed white)</title>
+  <g id="symbol">
+    <path fill="#FFFFFF" d="M 225.6 154.1 A 101 101 0 1 1 101.9 30.4 L 110.7 63.3 A 67 67 0 1 0 192.7 145.3 Z"/>
+    <path fill="#FFFFFF" d="M 161.9 30.4 L 225.6 94.1 L 200.1 119.5 L 176.2 95.6 L 126.2 145.7 A 11.2 11.2 0 0 1 110.3 129.8 L 160.4 79.8 L 136.5 55.9 Z"/>
+  </g>
+</svg>
