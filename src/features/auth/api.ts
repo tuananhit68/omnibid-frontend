@@ -18,6 +18,13 @@ export async function loginUser(body: LoginRequest): Promise<LoginResponse> {
   });
 }
 
+export async function refreshUserSession(): Promise<LoginResponse> {
+  return apiRequest<LoginResponse>({
+    method: "POST",
+    url: "/auth/refresh",
+  });
+}
+
 export async function logoutUser(): Promise<MessageResponse> {
   return apiRequest<MessageResponse>({
     method: "POST",

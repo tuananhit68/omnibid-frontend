@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getAuctionChannel } from "./index";
-import type { AuctionEventHandler, WsConnectionStatus } from "./types";
+import type {
+  AuctionEventHandler,
+  NotificationEventHandler,
+  WsConnectionStatus,
+} from "./types";
 
 export interface UseAuctionChannelOptions {
   enabled?: boolean;
@@ -70,4 +74,43 @@ export function useAuctionChannel(
   }, [status]);
 
   return { status, showReconnectingBanner };
+}
+
+export interface UseNotificationChannelOptions {
+  enabled?: boolean;
+  onReconnect?: () => void;
+}
+
+/**
+ * Subscribe vào kênh riêng tư /user/queue/notifications (yêu cầu JWT hợp lệ trên CONNECT).
+ */
+export function useNotificationChannel(
+  onNotification: NotificationEventHandler,
+  options: UseNotificationChannelOptions = {}
+): void {
+  const { enabled = true, onReconnect } = options;
+  const onNotificationRef = useRef(onNotification);
+  const onReconnectRef = useRef(onReconnect);
+
+  useEffect(() => {
+    onNotificationRef.current = onNotification;
+  }, [onNotification]);
+
+  useEffect(() => {
+    onReconnectRef.current = onReconnect;
+  }, [onReconnect]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const channel = getAuctionChannel();
+    const unsub = channel.subscribeNotifications(
+      (notification) => onNotificationRef.current(notification),
+      () => onReconnectRef.current?.()
+    );
+
+    return () => {
+      unsub();
+    };
+  }, [enabled]);
 }
