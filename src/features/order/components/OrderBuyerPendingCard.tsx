@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/Input";
 import { Radio } from "@/components/ui/Radio";
 import { useToast } from "@/components/ui/Toast";
 import { AlertCircleIcon, ClockIcon, CreditCardIcon, InfoIcon } from "@/components/icons";
+import { useMe } from "@/features/account/hooks";
 import { useCreateOrderPayment, useUpdateShippingInfo } from "../hooks";
 import {
   SHIPPING_ADDRESS_MAX,
@@ -35,6 +36,7 @@ export function OrderBuyerPendingCard({
 }: OrderBuyerPendingCardProps) {
   const toast = useToast();
   const nowMs = useSharedNowMs();
+  const { data: me } = useMe();
   const updateShippingMutation = useUpdateShippingInfo(order.id);
   const paymentMutation = useCreateOrderPayment(order.id);
 
@@ -54,27 +56,39 @@ export function OrderBuyerPendingCard({
       : null;
   const isDeadlinePassed = countdown ? countdown.isZero : false;
 
+  const orderHasShipping = Boolean(
+    order.shippingAddress?.trim() && order.phoneNumber?.trim()
+  );
+  const prefilledAddress = order.shippingAddress || me?.address || "";
+  const prefilledPhone = order.phoneNumber || me?.phoneNumber || "";
+  const usedProfilePrefill =
+    !orderHasShipping && Boolean(me?.address || me?.phoneNumber);
+
   const {
     register,
     handleSubmit,
+    getValues,
     reset,
     setError,
     setFocus,
+    clearErrors,
     formState: { errors, isDirty },
   } = useForm<ShippingInfoFormValues>({
     resolver: zodResolver(shippingInfoSchema),
     defaultValues: {
-      shippingAddress: order.shippingAddress ?? "",
-      phoneNumber: order.phoneNumber ?? "",
+      shippingAddress: prefilledAddress,
+      phoneNumber: prefilledPhone,
     },
   });
 
+  // Đồng bộ dữ liệu từ đơn hàng hoặc tự điền từ hồ sơ cá nhân nếu đơn chưa có
   useEffect(() => {
+    if (isDirty) return;
     reset({
-      shippingAddress: order.shippingAddress ?? "",
-      phoneNumber: order.phoneNumber ?? "",
+      shippingAddress: prefilledAddress,
+      phoneNumber: prefilledPhone,
     });
-  }, [order.shippingAddress, order.phoneNumber, reset]);
+  }, [prefilledAddress, prefilledPhone, isDirty, reset]);
 
   const onSaveShipping = (values: ShippingInfoFormValues) => {
     setShippingError(null);
@@ -133,11 +147,80 @@ function formatPaymentFailureReason(reason?: string | null): string {
   }
 }
 
-  const handlePay = () => {
-    if (paymentMutation.isPending || isDeadlinePassed || isDirty) return;
+  const handlePay = async () => {
+    if (
+      paymentMutation.isPending ||
+      updateShippingMutation.isPending ||
+      isDeadlinePassed
+    ) {
+      return;
+    }
 
     setPaymentError(null);
+    setShippingError(null);
     setIsNetworkRetry(false);
+
+    // Nếu đơn chưa lưu thông tin nhận hàng (tự điền từ hồ sơ hoặc vừa sửa), kiểm tra & tự lưu trước khi thanh toán
+    const currentValues = getValues();
+    const trimmedAddress = currentValues.shippingAddress.trim();
+    const trimmedPhone = currentValues.phoneNumber.trim();
+    const needsShippingSync =
+      !orderHasShipping ||
+      isDirty ||
+      trimmedAddress !== (order.shippingAddress ?? "").trim() ||
+      trimmedPhone !== (order.phoneNumber ?? "").trim();
+
+    if (needsShippingSync) {
+      const parsed = shippingInfoSchema.safeParse({
+        shippingAddress: trimmedAddress,
+        phoneNumber: trimmedPhone,
+      });
+      if (!parsed.success) {
+        clearErrors();
+        let firstInvalid: "shippingAddress" | "phoneNumber" | null = null;
+        for (const issue of parsed.error.issues) {
+          const field = issue.path[0];
+          if (field === "shippingAddress" || field === "phoneNumber") {
+            setError(field, { message: issue.message });
+            if (!firstInvalid) firstInvalid = field;
+          }
+        }
+        if (firstInvalid) setFocus(firstInvalid);
+        setPaymentError("Vui lòng nhập đầy đủ địa chỉ và số điện thoại nhận hàng.");
+        return;
+      }
+
+      try {
+        await updateShippingMutation.mutateAsync({
+          shippingAddress: parsed.data.shippingAddress.trim(),
+          phoneNumber: parsed.data.phoneNumber.trim(),
+        });
+      } catch (err) {
+        if (err instanceof ApiError) {
+          if (err.code === "VALIDATION_ERROR" && err.fieldErrors) {
+            if (err.fieldErrors.shippingAddress) {
+              setError("shippingAddress", { message: err.fieldErrors.shippingAddress });
+              setFocus("shippingAddress");
+            }
+            if (err.fieldErrors.phoneNumber) {
+              setError("phoneNumber", { message: err.fieldErrors.phoneNumber });
+              if (!err.fieldErrors.shippingAddress) setFocus("phoneNumber");
+            }
+          }
+          setShippingError(err.message);
+          if (
+            err.code === "ORDER_EXPIRED" ||
+            err.code === "ORDER_CANCELLED" ||
+            err.code === "INVALID_STATUS_TRANSITION"
+          ) {
+            onRefreshOrder();
+          }
+          return;
+        }
+        setShippingError("Không thể lưu thông tin nhận hàng. Vui lòng thử lại.");
+        return;
+      }
+    }
 
     if (!pendingIdempotencyKeyRef.current) {
       pendingIdempotencyKeyRef.current = crypto.randomUUID();
@@ -311,13 +394,15 @@ function formatPaymentFailureReason(reason?: string | null): string {
         <div className="flex flex-wrap items-center justify-between gap-3">
           {isDirty ? (
             <span className="text-caption text-warning-strong">
-              Bạn có thay đổi chưa lưu.
+              Bạn có thay đổi chưa lưu (sẽ tự lưu khi bấm Thanh toán).
             </span>
           ) : (
             <span className="text-caption text-text-tertiary">
-              {order.shippingAddress && order.phoneNumber
+              {orderHasShipping
                 ? "Thông tin nhận hàng đã sẵn sàng."
-                : "Chưa lưu thông tin nhận hàng."}
+                : usedProfilePrefill && prefilledAddress && prefilledPhone
+                  ? "Đã tự điền từ hồ sơ cá nhân. Bạn có thể sửa hoặc bấm Thanh toán ngay."
+                  : "Chưa có đủ thông tin nhận hàng — vui lòng nhập trước khi thanh toán."}
             </span>
           )}
           <Button
@@ -395,26 +480,14 @@ function formatPaymentFailureReason(reason?: string | null): string {
           </div>
         )}
 
-        {isDirty && !isDeadlinePassed && (
-          <div
-            role="status"
-            className="flex items-start gap-2.5 rounded-lg border border-warning-border bg-warning-subtle-bg px-3.5 py-3 text-small text-warning-strong"
-          >
-            <InfoIcon className="mt-0.5 size-4 shrink-0" />
-            <span>
-              Bạn có thay đổi thông tin nhận hàng chưa lưu. Vui lòng bấm &ldquo;Lưu thông tin nhận hàng&rdquo; trước khi thanh toán.
-            </span>
-          </div>
-        )}
-
         <Button
           type="button"
           variant="money"
           size="xl"
           className="w-full"
-          loading={paymentMutation.isPending}
-          disabled={isDeadlinePassed || isDirty}
-          onClick={handlePay}
+          loading={paymentMutation.isPending || updateShippingMutation.isPending}
+          disabled={isDeadlinePassed}
+          onClick={() => void handlePay()}
         >
           Thanh toán {formatMoney(order.finalPrice)}
         </Button>
