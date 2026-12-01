@@ -48,6 +48,11 @@ export function Modal({
   const descId = useId();
   const modalRef = useRef<HTMLDivElement>(null);
   const triggerElementRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   // Lưu phần tử kích hoạt trước khi mở modal để trả focus khi đóng
   useEffect(() => {
@@ -67,7 +72,7 @@ export function Modal({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -96,9 +101,9 @@ export function Modal({
 
     window.addEventListener("keydown", handleKeyDown);
 
-    // Focus vào phần tử đầu tiên trong modal
+    // Focus vào phần tử đầu tiên trong modal khi mới mở
     const timer = setTimeout(() => {
-      if (modalRef.current) {
+      if (modalRef.current && !modalRef.current.contains(document.activeElement)) {
         const firstFocusable =
           modalRef.current.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
         firstFocusable?.focus();
@@ -110,7 +115,7 @@ export function Modal({
       window.removeEventListener("keydown", handleKeyDown);
       clearTimeout(timer);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open || typeof window === "undefined") return null;
 
