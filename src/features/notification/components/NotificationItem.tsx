@@ -173,11 +173,11 @@ export function NotificationItem({
             variant="ghost"
             size="sm"
             loading={isMarking}
+            leftIcon={<CheckIcon className="size-4" />}
             onClick={() => onMarkRead(notification.id)}
             aria-label={`Đánh dấu đã đọc: ${notification.title}`}
-            className="text-primary-600 hover:bg-primary-50"
+            className="gap-0 sm:gap-1.5 text-primary-600 hover:bg-primary-50"
           >
-            <CheckIcon className="size-4" />
             <span className="hidden sm:inline">Đánh dấu đã đọc</span>
           </Button>
         </div>
