@@ -24,8 +24,6 @@ export const LIST_STATUS_OPTIONS: Array<{ value: string; label: string }> = [
     value: AuctionStatus.SCHEDULED,
     label: AUCTION_STATUS_META[AuctionStatus.SCHEDULED].label,
   },
-  { value: AuctionStatus.ENDED, label: AUCTION_STATUS_META[AuctionStatus.ENDED].label },
-  { value: AuctionStatus.UNSOLD, label: AUCTION_STATUS_META[AuctionStatus.UNSOLD].label },
 ];
 
 export interface FilterPanelProps {

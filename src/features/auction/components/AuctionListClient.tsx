@@ -70,7 +70,11 @@ export function AuctionListClient() {
     categoryIdParam && !Number.isNaN(Number(categoryIdParam))
       ? Number(categoryIdParam)
       : undefined;
-  const status = searchParams.get("status") || undefined;
+  const rawStatus = searchParams.get("status");
+  const status =
+    rawStatus === AuctionStatus.ACTIVE || rawStatus === AuctionStatus.SCHEDULED
+      ? rawStatus
+      : undefined;
   const minPriceParam = searchParams.get("minPrice");
   const maxPriceParam = searchParams.get("maxPrice");
   const minPrice =
@@ -309,8 +313,12 @@ export function AuctionListClient() {
           ) : (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {auctions.map((auction) => (
-                  <AuctionCard key={auction.id} auction={auction} />
+                {auctions.map((auction, index) => (
+                  <AuctionCard
+                    key={auction.id}
+                    auction={auction}
+                    priority={index < 3}
+                  />
                 ))}
               </div>
 

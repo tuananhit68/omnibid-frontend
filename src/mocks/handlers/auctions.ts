@@ -93,7 +93,12 @@ export function handleGetAuctions(params: URLSearchParams): Page<AuctionSummary>
     if (maxPriceParam && a.currentPrice > Number(maxPriceParam)) {
       return false;
     }
-    if (statusParam && a.status !== statusParam) {
+    if (statusParam) {
+      if (a.status !== statusParam) return false;
+    } else if (
+      a.status !== AuctionStatus.ACTIVE &&
+      a.status !== AuctionStatus.SCHEDULED
+    ) {
       return false;
     }
     if (endBeforeParam) {
