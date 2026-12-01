@@ -460,13 +460,17 @@ export function AuctionDetailClient({
 
           {/* Báo cáo vi phạm */}
           {!isAdmin && !auction.viewerIsSeller && (
-            <div className="flex justify-end">
+            <Card className="p-5 space-y-3">
+              <h2 className="text-h4 text-text">Hỗ trợ & báo cáo</h2>
+              <p className="text-caption text-text-secondary">
+                Nếu phát hiện sản phẩm giả mạo hoặc dấu hiệu vi phạm quy định đấu giá, bạn có thể gửi báo cáo cho quản trị viên.
+              </p>
               {isAuthenticated ? (
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="min-h-11 md:min-h-8"
+                  variant="danger-soft"
+                  size="md"
+                  className="w-full min-h-11 md:min-h-10"
                   leftIcon={<FlagIcon className="size-4" />}
                   onClick={() => setReportOpen(true)}
                 >
@@ -476,16 +480,16 @@ export function AuctionDetailClient({
                 <Link
                   href={loginRedirectHref}
                   className={getButtonClassName({
-                    variant: "ghost",
-                    size: "sm",
-                    className: "min-h-11 md:min-h-8",
+                    variant: "danger-soft",
+                    size: "md",
+                    className: "w-full min-h-11 md:min-h-10",
                   })}
                 >
                   <FlagIcon className="size-4" />
                   <span>Đăng nhập để báo cáo vi phạm</span>
                 </Link>
               )}
-            </div>
+            </Card>
           )}
         </div>
 
