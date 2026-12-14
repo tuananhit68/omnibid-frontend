@@ -1,5 +1,7 @@
 # OmniBid – Frontend (v4)
 
+[![CI](https://github.com/tuananhit68/omnibid-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/tuananhit68/omnibid-frontend/actions/workflows/ci.yml)
+
 Giao diện web cho **OmniBid – sàn đấu giá trực tuyến** (Next.js App Router), thiết kế lại theo hợp đồng API backend v4 (54 endpoint REST + STOMP WebSocket thuần `/ws`). Hỗ trợ phát triển và demo hoàn chỉnh **không cần backend** nhờ chế độ giả lập (`NEXT_PUBLIC_API_MODE=mock`).
 
 ## Công nghệ
@@ -54,6 +56,8 @@ File `.env.example` mặc định cấu hình chế độ `live`. Tạo `.env.lo
 | `npm run dev` | Chạy môi trường phát triển (`http://localhost:3000`) |
 | `npm run lint` | Kiểm tra ESLint |
 | `npm run typecheck` | Kiểm tra kiểu TypeScript (`tsc --noEmit`) |
+| `npm test` | Chạy unit test (Vitest) |
+| `npm run test:coverage` | Chạy unit test và xuất báo cáo độ phủ mã nguồn (`coverage/`) |
 | `npm run build` | Build production (Next.js Turbopack) |
 | `npm run start` | Chạy bản build production |
 | `powershell -ExecutionPolicy Bypass -File .agents\skills\omnibid-fe-v4\scripts\verify-fe-v4.ps1` | Rà soát tuân thủ quy chuẩn frontend v4 |
