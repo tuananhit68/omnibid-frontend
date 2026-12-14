@@ -208,12 +208,20 @@ export function deriveBidPosition(item: {
   auctionStatus: AuctionStatus;
   leading: boolean;
   orderId: number | null;
+  amount?: number;
+  currentPrice?: number;
 }): BidPosition {
   if (item.auctionStatus === AuctionStatus.ACTIVE) {
     return item.leading ? BidPosition.LEADING : BidPosition.OUTBID;
   }
-  if (item.auctionStatus === AuctionStatus.ENDED && (item.orderId !== null || item.leading)) {
-    return BidPosition.WON;
+  if (item.auctionStatus === AuctionStatus.ENDED) {
+    const matchesFinalPrice =
+      item.amount === undefined ||
+      item.currentPrice === undefined ||
+      item.amount === item.currentPrice;
+    if ((item.orderId !== null || item.leading) && matchesFinalPrice) {
+      return BidPosition.WON;
+    }
   }
   return BidPosition.LOST;
 }

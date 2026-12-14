@@ -228,7 +228,11 @@ export function ReportModal({
 
         <div className="flex items-start gap-2 rounded-lg bg-surface-subtle px-3.5 py-2.5 text-caption text-text-secondary">
           <InfoIcon className="mt-0.5 size-4 shrink-0 text-text-tertiary" />
-          <span>Báo cáo không làm thay đổi trạng thái đơn hàng.</span>
+          <span>
+            {orderTarget
+              ? "Báo cáo không làm thay đổi trạng thái đơn hàng."
+              : "Báo cáo không tự động dừng phiên đấu giá; quản trị viên sẽ xem xét."}
+          </span>
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-2">

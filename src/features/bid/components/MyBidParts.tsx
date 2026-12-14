@@ -2,25 +2,23 @@
 
 import Link from "next/link";
 import { getButtonClassName } from "@/components/ui/Button";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDisplayCode, formatMoney } from "@/lib/format";
-import { BidPosition, deriveBidPosition } from "@/types/enums";
+import { BidPosition, OrderStatus, deriveBidPosition } from "@/types/enums";
 import type { MyBidItem } from "../types";
 
 export function MyBidProductSummary({ row }: { row: MyBidItem }) {
   return (
-    <div className="flex items-center gap-3 min-w-0">
-      <div className="size-12 shrink-0 overflow-hidden rounded-lg bg-surface-subtle border border-border-brand">
-        {row.primaryImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={row.primaryImageUrl}
-            alt={row.title}
-            loading="lazy"
-            decoding="async"
-            className="size-full object-cover"
-          />
-        ) : null}
+    <div className="flex items-center gap-3 min-w-0 max-w-52">
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-surface-subtle border border-border-brand">
+        <SafeImage
+          src={row.primaryImageUrl}
+          alt={row.title}
+          fill
+          sizes="48px"
+          iconClassName="size-4"
+        />
       </div>
       <div className="min-w-0">
         <p className="text-caption text-text-tertiary tabular">
@@ -28,7 +26,8 @@ export function MyBidProductSummary({ row }: { row: MyBidItem }) {
         </p>
         <Link
           href={`/auctions/${row.auctionId}`}
-          className="text-small font-semibold text-text hover:text-primary-600 line-clamp-1"
+          title={row.title}
+          className="block truncate text-small font-semibold text-text hover:text-primary-600"
         >
           {row.title}
         </Link>
@@ -52,20 +51,26 @@ export function MyBidPositionCell({ row }: { row: MyBidItem }) {
 
 export function MyBidActionLink({
   row,
+  orderStatus,
   touchSize = "sm",
 }: {
   row: MyBidItem;
+  orderStatus?: OrderStatus;
   touchSize?: "sm" | "md";
 }) {
   const position = deriveBidPosition(row);
 
   if (position === BidPosition.WON && row.orderId) {
+    const needsPayment = orderStatus === OrderStatus.PENDING_PAYMENT;
     return (
       <Link
         href={`/orders/${row.orderId}`}
-        className={getButtonClassName({ variant: "primary", size: touchSize })}
+        className={getButtonClassName({
+          variant: needsPayment ? "primary" : "outline",
+          size: touchSize,
+        })}
       >
-        Thanh toán
+        {needsPayment ? "Thanh toán" : "Xem đơn"}
       </Link>
     );
   }

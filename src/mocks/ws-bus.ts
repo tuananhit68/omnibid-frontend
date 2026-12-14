@@ -1,15 +1,18 @@
 "use client";
 
-import type { AuctionEvent } from "@/lib/api/contract";
+import type { AuctionEvent, Notification } from "@/lib/api/contract";
+import { getStoredSession } from "@/lib/auth/session";
 import type {
   AuctionChannel,
   AuctionEventHandler,
+  NotificationEventHandler,
   WsConnectionStatus,
   WsStatusListener,
 } from "@/lib/ws/types";
 
 class MockAuctionChannel implements AuctionChannel {
   private subscribers = new Map<number, Set<AuctionEventHandler>>();
+  private notificationSubscribers = new Set<NotificationEventHandler>();
   private statusListeners = new Set<WsStatusListener>();
   private status: WsConnectionStatus = "connected";
 
@@ -30,6 +33,16 @@ class MockAuctionChannel implements AuctionChannel {
       if (current.size === 0) {
         this.subscribers.delete(auctionId);
       }
+    };
+  }
+
+  subscribeNotifications(onNotification: NotificationEventHandler): () => void {
+    this.notificationSubscribers.add(onNotification);
+    this.status = "connected";
+    this.statusListeners.forEach((fn) => fn(this.status));
+
+    return () => {
+      this.notificationSubscribers.delete(onNotification);
     };
   }
 
@@ -61,6 +74,18 @@ class MockAuctionChannel implements AuctionChannel {
       }
     });
   }
+
+  publishNotification(userId: number, notification: Notification): void {
+    const session = getStoredSession();
+    if (!session || session.user.id !== userId) return;
+    this.notificationSubscribers.forEach((fn) => {
+      try {
+        fn(notification);
+      } catch {
+        // ignore listener error
+      }
+    });
+  }
 }
 
 let mockChannelSingleton: MockAuctionChannel | null = null;
@@ -77,4 +102,14 @@ export function publishAuctionEvent(event: AuctionEvent): void {
     mockChannelSingleton = new MockAuctionChannel();
   }
   mockChannelSingleton.publish(event);
+}
+
+export function publishNotificationEvent(
+  userId: number,
+  notification: Notification
+): void {
+  if (!mockChannelSingleton) {
+    mockChannelSingleton = new MockAuctionChannel();
+  }
+  mockChannelSingleton.publishNotification(userId, notification);
 }

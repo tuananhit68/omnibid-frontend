@@ -13,6 +13,11 @@ export function useDialogFocusTrap(
 ) {
   const lockScroll = options?.lockScroll ?? true;
   const triggerRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (open) {
@@ -33,7 +38,7 @@ export function useDialogFocusTrap(
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -60,9 +65,11 @@ export function useDialogFocusTrap(
     window.addEventListener("keydown", handleKeyDown);
 
     const timer = window.setTimeout(() => {
-      const firstFocusable =
-        containerRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      firstFocusable?.focus();
+      if (containerRef.current && !containerRef.current.contains(document.activeElement)) {
+        const firstFocusable =
+          containerRef.current.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+        firstFocusable?.focus();
+      }
     }, 20);
 
     return () => {
@@ -72,5 +79,5 @@ export function useDialogFocusTrap(
       window.removeEventListener("keydown", handleKeyDown);
       window.clearTimeout(timer);
     };
-  }, [open, containerRef, onClose, lockScroll]);
+  }, [open, containerRef, lockScroll]);
 }

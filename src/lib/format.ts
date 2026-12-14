@@ -77,12 +77,12 @@ export function formatTime(value: string | Date | number | null | undefined): st
 }
 
 /**
- * Định dạng giờ đặt giá đến mili giây: HH:mm:ss.SSS
+ * Định dạng thời điểm đặt giá: DD/MM HH:mm:ss
  */
 export function formatBidTimestamp(
   value: string | Date | number | null | undefined
 ): string {
-  return formatDateTime(value, "HH:mm:ss.SSS");
+  return formatDateTime(value, "DD/MM HH:mm:ss");
 }
 
 /**

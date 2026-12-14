@@ -13,6 +13,66 @@ import { mockError } from "../errors";
 import type { MockUser } from "../seed";
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+const ACCESS_TOKEN_TTL_SEC = 15 * 60; // 15 phút (mặc định backend mới)
+const MOCK_REFRESH_STORAGE_KEY = "omnibid_mock_refresh_v4";
+
+interface MockRefreshState {
+  userId: number;
+  tokenVersion: number;
+  familyId: string;
+}
+
+function saveMockRefreshState(state: MockRefreshState) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(MOCK_REFRESH_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function readMockRefreshState(): MockRefreshState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(MOCK_REFRESH_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as MockRefreshState;
+  } catch {
+    return null;
+  }
+}
+
+function clearMockRefreshState() {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(MOCK_REFRESH_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function buildLoginResponse(user: MockUser): LoginResponse {
+  const expiresIn = ACCESS_TOKEN_TTL_SEC;
+  const expiresAt = dayjs(mockNowMs() + expiresIn * 1000)
+    .tz(VIETNAM_TIMEZONE)
+    .format();
+
+  return {
+    accessToken: createMockToken(user),
+    tokenType: "Bearer",
+    expiresIn,
+    expiresAt,
+    role: user.role,
+    user: {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+      avatarUrl: user.avatarUrl,
+    },
+  };
+}
 
 export function toUserProfile(user: MockUser): UserProfile {
   return {
@@ -105,31 +165,46 @@ export function handleLogin(body: Record<string, unknown>): LoginResponse {
 
   clearLoginFailures(email);
 
-  const expiresIn = 86400;
-  const expiresAt = dayjs(mockNowMs() + expiresIn * 1000)
-    .tz(VIETNAM_TIMEZONE)
-    .format();
+  saveMockRefreshState({
+    userId: user.id,
+    tokenVersion: user.tokenVersion,
+    familyId: `fam-${user.id}-${mockNowMs()}`,
+  });
 
-  return {
-    accessToken: createMockToken(user),
-    tokenType: "Bearer",
-    expiresIn,
-    expiresAt,
-    role: user.role,
-    user: {
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      role: user.role,
-      status: user.status,
-      avatarUrl: user.avatarUrl,
-    },
-  };
+  return buildLoginResponse(user);
+}
+
+export function handleRefresh(): LoginResponse {
+  const state = readMockRefreshState();
+  if (!state) {
+    throw mockError("UNAUTHORIZED", "Phiên đăng nhập đã hết hạn");
+  }
+
+  const db = getMockDb();
+  const user = db.users.find((u) => u.id === state.userId);
+  if (!user || user.tokenVersion !== state.tokenVersion) {
+    clearMockRefreshState();
+    throw mockError("UNAUTHORIZED", "Phiên đăng nhập không còn hợp lệ");
+  }
+  if (user.status === UserStatus.BANNED) {
+    clearMockRefreshState();
+    throw mockError("ACCOUNT_BANNED");
+  }
+
+  // Rotate trong cùng family_id
+  saveMockRefreshState({
+    userId: user.id,
+    tokenVersion: user.tokenVersion,
+    familyId: state.familyId,
+  });
+
+  return buildLoginResponse(user);
 }
 
 export function handleLogout(authHeader?: string): MessageResponse {
   const user = requireMockAuth(authHeader);
   user.tokenVersion += 1;
+  clearMockRefreshState();
   persistMockDb();
   return {
     message: "Đăng xuất thành công, mọi phiên đăng nhập của tài khoản đã kết thúc",

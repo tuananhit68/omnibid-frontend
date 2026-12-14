@@ -273,10 +273,7 @@ export function OrderDetailClient({ orderId }: { orderId: number }) {
                 <h2 className="text-h4 text-text">Đang chờ người bán gửi hàng</h2>
                 <p className="text-small text-text-secondary">
                   Đã thanh toán lúc{" "}
-                  <strong className="text-text tabular">
-                    {formatDateTime(order.paidAt)}
-                  </strong>
-                  . Chờ người bán gửi hàng.
+                  <strong className="text-text tabular">{formatDateTime(order.paidAt)}</strong>. Chờ người bán gửi hàng.
                 </p>
               </div>
             </Card>
@@ -351,10 +348,7 @@ export function OrderDetailClient({ orderId }: { orderId: number }) {
                 <h2 className="text-h4 text-text">Đang chờ người mua thanh toán</h2>
                 <p className="text-small text-text-secondary">
                   Đang chờ người mua thanh toán trước{" "}
-                  <strong className="text-text tabular">
-                    {formatDateTime(order.paymentDeadline)}
-                  </strong>
-                  .
+                  <strong className="text-text tabular">{formatDateTime(order.paymentDeadline)}</strong>.
                 </p>
               </div>
             </Card>
@@ -374,14 +368,8 @@ export function OrderDetailClient({ orderId }: { orderId: number }) {
                 <h2 className="text-h4 text-text">Đã gửi hàng cho người mua</h2>
                 <p className="text-small text-text-secondary">
                   Đã gửi lúc{" "}
-                  <strong className="text-text tabular">
-                    {formatDateTime(order.shippedAt)}
-                  </strong>
-                  ; người mua xác nhận trước{" "}
-                  <strong className="text-text tabular">
-                    {formatDateTime(order.confirmDeadline)}
-                  </strong>
-                  , quá hạn hệ thống tự hoàn tất.
+                  <strong className="text-text tabular">{formatDateTime(order.shippedAt)}</strong>; người mua xác nhận trước{" "}
+                  <strong className="text-text tabular">{formatDateTime(order.confirmDeadline)}</strong>, quá hạn hệ thống tự hoàn tất.
                 </p>
                 {order.trackingCode && (
                   <p className="text-small text-text-secondary">
@@ -402,10 +390,7 @@ export function OrderDetailClient({ orderId }: { orderId: number }) {
                 <h2 className="text-h4 text-text">Đơn hàng đã hoàn tất</h2>
                 <p className="text-small text-text-secondary">
                   Hoàn tất lúc{" "}
-                  <strong className="text-text tabular">
-                    {formatDateTime(order.completedAt)}
-                  </strong>
-                  .
+                  <strong className="text-text tabular">{formatDateTime(order.completedAt)}</strong>.
                 </p>
                 <div className="flex items-center gap-2 text-small text-text-secondary">
                   <span>Trạng thái sản phẩm:</span>

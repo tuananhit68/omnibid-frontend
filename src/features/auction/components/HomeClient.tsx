@@ -136,7 +136,7 @@ export function HomeClient({
                 type="search"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Tìm đồng hồ, máy ảnh, điện thoại…"
+                placeholder="Tìm đồng hồ, máy ảnh…"
                 aria-label="Tìm kiếm phiên đấu giá"
                 className="h-12 w-full rounded-lg border border-border-brand bg-surface-subtle pl-11 pr-4 text-body-lg md:text-body text-text placeholder:text-text-placeholder transition-colors focus-visible:border-primary-600 focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
               />
@@ -154,7 +154,7 @@ export function HomeClient({
           <h2 className="text-h2 text-text">Danh mục</h2>
           <Link
             href="/auctions"
-            className="inline-flex items-center gap-1 text-small font-medium text-primary-600 hover:underline"
+            className="inline-flex min-h-11 md:min-h-0 items-center gap-1 text-small font-medium text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-sm"
           >
             <span>Tất cả phiên</span>
             <ArrowRightIcon className="size-4" />
@@ -192,7 +192,7 @@ export function HomeClient({
           <h2 className="text-h2 text-text">Sắp kết thúc</h2>
           <Link
             href="/auctions?status=ACTIVE&sort=endTime,asc"
-            className="inline-flex items-center gap-1 text-small font-medium text-primary-600 hover:underline"
+            className="inline-flex min-h-11 md:min-h-0 items-center gap-1 text-small font-medium text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-sm"
           >
             <span>Xem tất cả</span>
             <ArrowRightIcon className="size-4" />
@@ -225,8 +225,13 @@ export function HomeClient({
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {endingSoonList.map((auction) => (
-              <AuctionCard key={auction.id} auction={auction} />
+            {endingSoonList.map((auction, index) => (
+              <AuctionCard
+                key={auction.id}
+                auction={auction}
+                priority={index < 4}
+                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+              />
             ))}
           </div>
         )}
@@ -238,7 +243,7 @@ export function HomeClient({
           <h2 className="text-h2 text-text">Sắp diễn ra</h2>
           <Link
             href="/auctions?status=SCHEDULED&sort=endTime,asc"
-            className="inline-flex items-center gap-1 text-small font-medium text-primary-600 hover:underline"
+            className="inline-flex min-h-11 md:min-h-0 items-center gap-1 text-small font-medium text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-sm"
           >
             <span>Xem tất cả</span>
             <ArrowRightIcon className="size-4" />
@@ -266,7 +271,11 @@ export function HomeClient({
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {upcomingList.map((auction) => (
-              <AuctionCard key={auction.id} auction={auction} />
+              <AuctionCard
+                key={auction.id}
+                auction={auction}
+                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+              />
             ))}
           </div>
         )}

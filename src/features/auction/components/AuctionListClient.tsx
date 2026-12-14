@@ -13,6 +13,7 @@ import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { FilterIcon, SearchIcon, SpinnerIcon } from "@/components/icons";
 import { isApiError } from "@/lib/api/types";
 import { dayjs, toBackendDateTimeString } from "@/lib/format";
+import { AuctionStatus } from "@/types/enums";
 import { useAuctions, useCategories } from "../hooks";
 import type { AuctionSortOption } from "../types";
 import { AuctionCard } from "./AuctionCard";
@@ -69,7 +70,11 @@ export function AuctionListClient() {
     categoryIdParam && !Number.isNaN(Number(categoryIdParam))
       ? Number(categoryIdParam)
       : undefined;
-  const status = searchParams.get("status") || undefined;
+  const rawStatus = searchParams.get("status");
+  const status =
+    rawStatus === AuctionStatus.ACTIVE || rawStatus === AuctionStatus.SCHEDULED
+      ? rawStatus
+      : undefined;
   const minPriceParam = searchParams.get("minPrice");
   const maxPriceParam = searchParams.get("maxPrice");
   const minPrice =
@@ -150,7 +155,13 @@ export function AuctionListClient() {
     setMobileFilterOpen(false);
   };
 
-  const auctions = data?.content ?? [];
+  const auctions = useMemo(() => {
+    const raw = data?.content ?? [];
+    if (status) return raw;
+    const rank = (s: AuctionStatus) =>
+      s === AuctionStatus.ACTIVE ? 0 : s === AuctionStatus.SCHEDULED ? 1 : 2;
+    return [...raw].sort((a, b) => rank(a.status) - rank(b.status));
+  }, [data?.content, status]);
   const totalElements = data?.totalElements ?? 0;
 
   return (
@@ -187,19 +198,19 @@ export function AuctionListClient() {
             )}
           </p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
             <Button
               type="button"
               variant="outline"
               size="lg"
               leftIcon={<FilterIcon className="size-4" />}
               onClick={() => setMobileFilterOpen(true)}
-              className="lg:hidden"
+              className="shrink-0 lg:hidden"
             >
               {activeFilterCount > 0 ? `Lọc (${activeFilterCount})` : "Lọc"}
             </Button>
 
-            <div className="w-44 sm:w-52">
+            <div className="min-w-0 flex-1 sm:flex-none sm:w-52">
               <Select
                 aria-label="Sắp xếp"
                 value={sort}
@@ -302,8 +313,12 @@ export function AuctionListClient() {
           ) : (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {auctions.map((auction) => (
-                  <AuctionCard key={auction.id} auction={auction} />
+                {auctions.map((auction, index) => (
+                  <AuctionCard
+                    key={auction.id}
+                    auction={auction}
+                    priority={index < 3}
+                  />
                 ))}
               </div>
 

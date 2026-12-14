@@ -55,12 +55,14 @@ export function Tabs({
 export interface TabListProps {
   children: ReactNode;
   variant?: "underline" | "segmented";
+  "aria-label"?: string;
   className?: string;
 }
 
 export function TabList({
   children,
   variant = "underline",
+  "aria-label": ariaLabel,
   className,
 }: TabListProps) {
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -87,6 +89,7 @@ export function TabList({
   return (
     <div
       role="tablist"
+      aria-label={ariaLabel}
       onKeyDown={handleKeyDown}
       className={cn(
         variant === "underline"

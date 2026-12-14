@@ -45,7 +45,7 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
               ) : (
                 <Link
                   href={item.href}
-                  className="hover:text-text transition-colors hover:underline"
+                  className="inline-flex min-h-11 md:min-h-0 items-center hover:text-text transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-sm"
                 >
                   {item.label}
                 </Link>

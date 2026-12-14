@@ -7,6 +7,7 @@ export interface Column<T> {
   key: string;
   header: ReactNode;
   align?: "left" | "center" | "right";
+  sticky?: "right";
   className?: string;
   headerClassName?: string;
   render?: (row: T, index: number) => ReactNode;
@@ -59,6 +60,8 @@ export function DataTable<T>({
                   "px-4 text-label font-medium text-text-tertiary whitespace-nowrap",
                   col.align === "right" && "text-right",
                   col.align === "center" && "text-center",
+                  col.sticky === "right" &&
+                    "sticky right-0 z-10 bg-surface-subtle border-l border-border-subtle",
                   col.headerClassName
                 )}
               >
@@ -117,7 +120,7 @@ export function DataTable<T>({
                 <tr
                   key={keyExtractor(row, index)}
                   className={cn(
-                    "h-13 transition-colors hover:bg-surface-subtle/70",
+                    "group h-13 transition-colors hover:bg-surface-subtle/70",
                     isHighlighted && "bg-surface-info",
                     isSelected && "bg-primary-50 font-semibold",
                     extraRowClass
@@ -137,6 +140,8 @@ export function DataTable<T>({
                           "px-4 py-3 whitespace-nowrap text-text",
                           col.align === "right" && "text-right tabular font-medium",
                           col.align === "center" && "text-center",
+                          col.sticky === "right" &&
+                            "sticky right-0 z-10 bg-surface group-hover:bg-surface-subtle border-l border-border-subtle shadow-xs",
                           col.className
                         )}
                       >

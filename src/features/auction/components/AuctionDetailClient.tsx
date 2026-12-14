@@ -188,7 +188,7 @@ export function AuctionDetailClient({
   };
 
   return (
-    <div className={showMobileStickyBidBar ? "space-y-6 pb-20 lg:pb-0" : "space-y-6"}>
+    <div className={showMobileStickyBidBar ? "space-y-6 pb-28 lg:pb-0" : "space-y-6"}>
       {/* Đầu trang */}
       <div className="space-y-2.5">
         <Breadcrumb
@@ -226,14 +226,14 @@ export function AuctionDetailClient({
       {/* Lưới chính: Desktop 7/5; Mobile: Ảnh -> Giá/Đặt giá -> Mô tả -> Lịch sử */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* 1. Ảnh sản phẩm */}
-        <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-1">
           <ImageGallery images={auction.images} title={auction.title} />
         </div>
 
         {/* 2. Card giá + đặt giá + báo cáo */}
         <div
           id="bid-card"
-          className="space-y-4 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-20"
+          className="min-w-0 scroll-mt-20 space-y-4 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-20"
         >
           <Card className="space-y-5">
             <PricePanel
@@ -460,12 +460,17 @@ export function AuctionDetailClient({
 
           {/* Báo cáo vi phạm */}
           {!isAdmin && !auction.viewerIsSeller && (
-            <div className="flex justify-end">
+            <Card className="p-5 space-y-3">
+              <h2 className="text-h4 text-text">Hỗ trợ & báo cáo</h2>
+              <p className="text-caption text-text-secondary">
+                Nếu phát hiện sản phẩm giả mạo hoặc dấu hiệu vi phạm quy định đấu giá, bạn có thể gửi báo cáo cho quản trị viên.
+              </p>
               {isAuthenticated ? (
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
+                  variant="danger-soft"
+                  size="md"
+                  className="w-full min-h-11 md:min-h-10"
                   leftIcon={<FlagIcon className="size-4" />}
                   onClick={() => setReportOpen(true)}
                 >
@@ -475,20 +480,21 @@ export function AuctionDetailClient({
                 <Link
                   href={loginRedirectHref}
                   className={getButtonClassName({
-                    variant: "ghost",
-                    size: "sm",
+                    variant: "danger-soft",
+                    size: "md",
+                    className: "w-full min-h-11 md:min-h-10",
                   })}
                 >
                   <FlagIcon className="size-4" />
                   <span>Đăng nhập để báo cáo vi phạm</span>
                 </Link>
               )}
-            </div>
+            </Card>
           )}
         </div>
 
         {/* 3. Mô tả sản phẩm */}
-        <Card className="space-y-4 lg:col-span-7 lg:col-start-1 lg:row-start-2">
+        <Card className="min-w-0 space-y-4 lg:col-span-7 lg:col-start-1 lg:row-start-2">
           <h2 className="text-h3 text-text">Mô tả sản phẩm</h2>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -512,7 +518,7 @@ export function AuctionDetailClient({
         </Card>
 
         {/* 4. Lịch sử đặt giá */}
-        <Card className="space-y-4 lg:col-span-7 lg:col-start-1 lg:row-start-3">
+        <Card className="min-w-0 space-y-4 lg:col-span-7 lg:col-start-1 lg:row-start-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-h3 text-text">Lịch sử đặt giá</h2>
             <span className="text-caption text-text-tertiary tabular">
@@ -537,10 +543,10 @@ export function AuctionDetailClient({
 
       {/* Thanh đáy cố định trên mobile */}
       {showMobileStickyBidBar && (
-        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-border-brand bg-surface px-4 py-3 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 border-t border-border-brand bg-surface px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3 lg:hidden">
           <div className="min-w-0">
             <span className="label block">Giá hiện tại</span>
-            <p className="text-h4 font-bold text-primary-700 tabular truncate">
+            <p className="text-h4 font-bold text-primary-700 tabular whitespace-nowrap">
               {formatMoney(auction.currentPrice)}
             </p>
           </div>
@@ -550,7 +556,7 @@ export function AuctionDetailClient({
               variant="primary"
               size="lg"
               onClick={scrollToBidCard}
-              className="shrink-0 px-6"
+              className="shrink-0 px-5 sm:px-6"
             >
               Đặt giá
             </Button>
@@ -560,10 +566,11 @@ export function AuctionDetailClient({
               className={getButtonClassName({
                 variant: "primary",
                 size: "lg",
-                className: "shrink-0",
+                className: "shrink-0 px-4 sm:px-5",
               })}
             >
-              Đăng nhập để đặt giá
+              <span className="sm:hidden">Đăng nhập</span>
+              <span className="hidden sm:inline">Đăng nhập để đặt giá</span>
             </Link>
           )}
         </div>

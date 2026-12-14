@@ -74,11 +74,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             aria-invalid={hasError ? "true" : undefined}
             aria-describedby={describedBy}
             className={cn(
-              "w-full text-body-lg md:text-body text-text appearance-none whitespace-nowrap transition-colors rounded-md",
+              "w-full text-body-lg md:text-body leading-normal text-text appearance-none whitespace-nowrap transition-colors rounded-md",
               "bg-surface-subtle border border-border-brand",
               "focus-visible:border-primary-600 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2",
               "disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-surface-muted",
-              controlSize === "lg" ? "h-11 pl-3.5 pr-10" : "h-10 pl-3 pr-10 text-body-lg md:text-small",
+              controlSize === "lg"
+                ? "min-h-11 py-2 pl-3.5 pr-10"
+                : "min-h-10 py-1.5 pl-3 pr-10 text-body-lg md:text-small leading-normal",
               hasError && "border-danger focus-visible:border-danger focus-visible:outline-danger",
               className
             )}

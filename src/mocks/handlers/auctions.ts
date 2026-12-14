@@ -93,7 +93,12 @@ export function handleGetAuctions(params: URLSearchParams): Page<AuctionSummary>
     if (maxPriceParam && a.currentPrice > Number(maxPriceParam)) {
       return false;
     }
-    if (statusParam && a.status !== statusParam) {
+    if (statusParam) {
+      if (a.status !== statusParam) return false;
+    } else if (
+      a.status !== AuctionStatus.ACTIVE &&
+      a.status !== AuctionStatus.SCHEDULED
+    ) {
       return false;
     }
     if (endBeforeParam) {
@@ -105,7 +110,17 @@ export function handleGetAuctions(params: URLSearchParams): Page<AuctionSummary>
     return true;
   });
 
+  const statusPriority = (s: AuctionStatus): number => {
+    if (s === AuctionStatus.ACTIVE) return 0;
+    if (s === AuctionStatus.SCHEDULED) return 1;
+    return 2;
+  };
+
   list = [...list].sort((a, b) => {
+    if (!statusParam) {
+      const diff = statusPriority(a.status) - statusPriority(b.status);
+      if (diff !== 0) return diff;
+    }
     switch (sort) {
       case "createdAt,desc":
         return Date.parse(b.createdAt) - Date.parse(a.createdAt);

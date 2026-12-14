@@ -228,7 +228,7 @@ export function LoginForm() {
           type="email"
           required
           autoComplete="email"
-          placeholder="Nhập địa chỉ email của bạn"
+          placeholder="Nhập email của bạn"
           leftIcon={<MailIcon />}
           error={errors.email?.message}
           {...register("email")}
@@ -260,7 +260,7 @@ export function LoginForm() {
         Chưa có tài khoản?{" "}
         <Link
           href={registerHref}
-          className="font-semibold text-primary-600 hover:underline"
+          className="inline-flex min-h-11 md:min-h-0 items-center font-semibold text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-sm"
         >
           Tạo tài khoản
         </Link>

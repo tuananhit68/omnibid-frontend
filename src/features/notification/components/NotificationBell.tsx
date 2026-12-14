@@ -82,7 +82,9 @@ export function NotificationBell({ className }: NotificationBellProps) {
       <button
         type="button"
         onClick={() => setOpenedPathname((prev) => (prev === pathname ? null : pathname))}
-        aria-label={`Thông báo, ${unreadCount} chưa đọc`}
+        aria-label={
+          unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : "Thông báo"
+        }
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={popoverId}
@@ -109,7 +111,7 @@ export function NotificationBell({ className }: NotificationBellProps) {
           ref={popoverRef}
           id={popoverId}
           role="dialog"
-          aria-label="Thông báo mới nhất"
+          aria-label="Thông báo"
           className="fixed inset-x-3 top-16 z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 rounded-xl border border-border-brand bg-surface shadow-md overflow-hidden"
         >
           <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">

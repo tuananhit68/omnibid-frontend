@@ -33,11 +33,12 @@ export const orderKeys = {
     ["orders", "detail", id, "payments", params] as const,
 };
 
-export function useOrders(params?: OrdersListParams) {
+export function useOrders(params?: OrdersListParams, enabled = true) {
   return useQuery({
     queryKey: orderKeys.list(params),
     queryFn: () => getOrders(params),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
   keepPreviousData,
@@ -13,6 +13,7 @@ import type { Notification, Page } from "@/lib/api/contract";
 import { ApiError } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/session";
 import { getErrorMessage } from "@/lib/errors";
+import { useNotificationChannel } from "@/lib/ws";
 import { useToast } from "@/components/ui/Toast";
 import {
   getNotifications,
@@ -191,5 +192,58 @@ export function useMarkNotificationRead() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
     },
+  });
+}
+
+/**
+ * Nhận thông báo realtime qua STOMP /user/queue/notifications (chỉ USER đã đăng nhập).
+ * Đồng bộ ngay unreadCount, danh sách thông báo và hiển thị toast; refetch lại khi reconnect.
+ */
+export function useNotificationRealtime(): void {
+  const { isAuthenticated, isAdmin, ready } = useSession();
+  const enabled = ready && isAuthenticated && !isAdmin;
+  const queryClient = useQueryClient();
+  const { info: showInfoToast } = useToast();
+
+  const handleNotification = useCallback(
+    (incoming: Notification) => {
+      // 1. Cập nhật cache recent (popover chuông) nếu đã có
+      queryClient.setQueryData<Page<Notification>>(
+        notificationKeys.recent(),
+        (prev) => {
+          if (!prev) return prev;
+          if (prev.content.some((item) => item.id === incoming.id)) return prev;
+          return {
+            ...prev,
+            content: [incoming, ...prev.content].slice(0, prev.size),
+            totalElements: prev.totalElements + 1,
+          };
+        }
+      );
+
+      // 2. Tăng unreadCount ngay lập tức nếu thông báo chưa đọc
+      if (!incoming.isRead) {
+        queryClient.setQueryData<number>(
+          notificationKeys.unreadCount(),
+          (prev) => (prev ?? 0) + 1
+        );
+      }
+
+      // 3. Invalidate để đồng bộ chính xác với DB (kể cả phân trang & bộ lọc)
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+
+      showInfoToast(incoming.content, incoming.title);
+    },
+    [queryClient, showInfoToast]
+  );
+
+  const handleReconnect = useCallback(() => {
+    // Sau khi mất kết nối / offline quay lại, đồng bộ bản ghi DB mới nhất
+    void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+  }, [queryClient]);
+
+  useNotificationChannel(handleNotification, {
+    enabled,
+    onReconnect: handleReconnect,
   });
 }

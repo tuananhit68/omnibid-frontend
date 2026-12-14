@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>OmniBid</title>
+  <g transform="translate(-21.41 -25.18) scale(1.182)">
+    <g id="symbol">
+      <path fill="#FFFFFF" d="M 230.4 155.4 A 106 106 0 1 1 100.6 25.6 L 111.4 66.2 A 64 64 0 1 0 189.8 144.6 Z"/>
+      <path fill="#FFFFFF" d="M 164.8 26.2 L 229.8 91.2 L 198.7 122.3 L 176.8 100.4 L 132.2 145 A 15 15 0 0 1 111 123.8 L 155.6 79.2 L 133.7 57.3 Z"/>
+    </g>
+  </g>
+</svg>

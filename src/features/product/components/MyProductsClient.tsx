@@ -207,8 +207,9 @@ export function MyProductsClient() {
     {
       key: "product",
       header: "Sản phẩm",
+      className: "max-w-56",
       render: (row) => (
-        <div className="flex items-center gap-3 min-w-52">
+        <div className="flex items-center gap-3 min-w-0 max-w-56">
           <div className="size-12 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-surface-subtle">
             {row.primaryImageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -226,7 +227,10 @@ export function MyProductsClient() {
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-small font-semibold text-text line-clamp-2">
+            <p
+              title={row.title}
+              className="text-small font-semibold text-text truncate"
+            >
               {row.title}
             </p>
             <p className="text-caption text-text-tertiary tabular">
@@ -277,13 +281,14 @@ export function MyProductsClient() {
       header: "Ngày tạo",
       render: (row) => (
         <span className="text-small text-text-secondary tabular whitespace-nowrap">
-          {formatDateTime(row.createdAt)}
+          {formatDateTime(row.createdAt, "DD/MM/YY HH:mm")}
         </span>
       ),
     },
     {
       key: "actions",
       header: "Thao tác",
+      sticky: "right",
       render: (row) => renderActions(row),
     },
   ];

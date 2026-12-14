@@ -6,8 +6,14 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 import { getErrorMessage, isErrorCode, type ErrorCode } from "@/lib/errors";
-import { clearSession, getAccessToken } from "@/lib/auth/session";
-import { validateEndpointResponse } from "./contract";
+import {
+  clearSession,
+  getAccessToken,
+  getStoredSession,
+  isSessionExpired,
+  saveSession,
+} from "@/lib/auth/session";
+import { validateEndpointResponse, type LoginResponse } from "./contract";
 import { ApiError, type ApiFailure, type ApiSuccess } from "./types";
 
 export const API_MODE =
@@ -34,6 +40,12 @@ function isLogoutEndpoint(url?: string): boolean {
   return path === "/auth/logout" || path.endsWith("/auth/logout");
 }
 
+function isRefreshEndpoint(url?: string): boolean {
+  if (!url) return false;
+  const path = url.split("?")[0];
+  return path === "/auth/refresh" || path.endsWith("/auth/refresh");
+}
+
 function redirectToLogin(query: string) {
   if (!isBrowser()) return;
   const pathname = window.location.pathname;
@@ -44,6 +56,7 @@ function redirectToLogin(query: string) {
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
+  withCredentials: true,
   headers: {
     Accept: "application/json",
   },
@@ -57,10 +70,58 @@ if (IS_MOCK_MODE) {
   };
 }
 
+// Single-flight refresh lock: tránh gửi đồng thời nhiều POST /auth/refresh gây false reuse detection
+let activeRefreshPromise: Promise<LoginResponse | null> | null = null;
+
+export async function refreshSession(): Promise<LoginResponse | null> {
+  if (!isBrowser()) return null;
+  if (activeRefreshPromise) return activeRefreshPromise;
+
+  activeRefreshPromise = (async () => {
+    try {
+      const response = await apiClient.request<ApiSuccess<LoginResponse>>({
+        method: "POST",
+        url: "/auth/refresh",
+        withCredentials: true,
+      });
+      const loginData = response.data.data;
+      if (loginData?.accessToken && loginData?.user) {
+        saveSession(loginData);
+        return loginData;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      activeRefreshPromise = null;
+    }
+  })();
+
+  return activeRefreshPromise;
+}
+
+/**
+ * Đảm bảo có accessToken còn hạn (tự gọi single-flight /auth/refresh nếu sắp hết hạn).
+ * Dùng cho WebSocket CONNECT và các tác vụ cần JWT tươi.
+ */
+export async function ensureValidAccessToken(bufferMs = 60_000): Promise<string | null> {
+  const session = getStoredSession();
+  if (!session) return null;
+  if (!isSessionExpired(session.expiresAt, bufferMs)) {
+    return session.accessToken;
+  }
+  const refreshed = await refreshSession();
+  return refreshed?.accessToken ?? null;
+}
+
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
+
 // Request interceptor: gắn Bearer token; giữ nguyên boundary khi gửi FormData
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = getAccessToken();
+    const token = isRefreshEndpoint(config.url) ? null : getAccessToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -116,7 +177,7 @@ apiClient.interceptors.response.use(
 
     return response;
   },
-  (error: AxiosError<ApiFailure>) => {
+  async (error: AxiosError<ApiFailure>) => {
     if (error instanceof ApiError) {
       return Promise.reject(error);
     }
@@ -156,7 +217,8 @@ apiClient.interceptors.response.use(
         ? (details.fields as Record<string, string>)
         : undefined;
 
-    const url = error.config?.url;
+    const originalConfig = error.config as RetryableRequestConfig | undefined;
+    const url = originalConfig?.url;
 
     // 403 ACCOUNT_BANNED ở bất kỳ request nào → xóa phiên & về /login?reason=banned
     if (status === 403 && code === "ACCOUNT_BANNED") {
@@ -166,8 +228,23 @@ apiClient.interceptors.response.use(
       }
     }
 
-    // 401 UNAUTHORIZED → xóa phiên & về /login?redirect= (ngoại lệ: POST /auth/login, POST /auth/logout)
-    if (status === 401 && !isLoginEndpoint(url) && !isLogoutEndpoint(url)) {
+    // 401 UNAUTHORIZED → thử refresh 1 lần bằng HttpOnly cookie (single-flight), nếu thất bại mới logout
+    if (
+      status === 401 &&
+      !isLoginEndpoint(url) &&
+      !isLogoutEndpoint(url) &&
+      !isRefreshEndpoint(url)
+    ) {
+      if (originalConfig && !originalConfig._retry && getStoredSession()) {
+        originalConfig._retry = true;
+        const refreshed = await refreshSession();
+        if (refreshed?.accessToken) {
+          originalConfig.headers = originalConfig.headers ?? {};
+          originalConfig.headers.Authorization = `Bearer ${refreshed.accessToken}`;
+          return apiClient.request(originalConfig);
+        }
+      }
+
       clearSession();
       if (isBrowser()) {
         const currentPath = window.location.pathname + window.location.search;

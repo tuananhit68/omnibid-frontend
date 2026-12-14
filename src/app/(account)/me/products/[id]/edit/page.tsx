@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ProductFormClient } from "@/features/product";
 
 export const metadata: Metadata = {
-  title: "Chỉnh sửa sản phẩm — Omnibid",
+  title: "Chỉnh sửa sản phẩm | OmniBid",
 };
 
 export default async function EditProductPage({

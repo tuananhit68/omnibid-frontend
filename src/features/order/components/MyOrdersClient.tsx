@@ -238,7 +238,7 @@ export function MyOrdersClient() {
       </div>
 
       <Tabs value={role} onValueChange={handleRoleChange}>
-        <TabList>
+        <TabList aria-label="Loại đơn hàng">
           <TabTrigger value="BUYER">Đơn mua</TabTrigger>
           <TabTrigger value="SELLER">Đơn bán</TabTrigger>
         </TabList>

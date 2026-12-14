@@ -34,10 +34,48 @@ const ACCOUNT_NAV = [
   { href: "/me/notifications", label: "Thông báo", icon: BellIcon },
 ] as const;
 
-function resolveCurrentSectionLabel(pathname: string): string {
-  if (pathname.startsWith("/orders/")) return "Chi tiết đơn hàng";
+function resolveAccountBreadcrumbs(pathname: string) {
+  const base = [
+    { label: "Trang chủ", href: "/" },
+    { label: "Tài khoản", href: "/me/profile" },
+  ];
+  if (pathname.startsWith("/orders/")) {
+    return [
+      ...base,
+      { label: "Đơn hàng", href: "/me/orders" },
+      { label: "Chi tiết đơn hàng" },
+    ];
+  }
+  if (pathname === "/me/products/new") {
+    return [
+      ...base,
+      { label: "Sản phẩm của tôi", href: "/me/products" },
+      { label: "Thêm sản phẩm" },
+    ];
+  }
+  if (/^\/me\/products\/\d+\/edit$/.test(pathname)) {
+    return [
+      ...base,
+      { label: "Sản phẩm của tôi", href: "/me/products" },
+      { label: "Chỉnh sửa sản phẩm" },
+    ];
+  }
+  if (pathname === "/me/auctions/new") {
+    return [
+      ...base,
+      { label: "Phiên của tôi", href: "/me/auctions" },
+      { label: "Tạo phiên đấu giá" },
+    ];
+  }
+  if (/^\/me\/auctions\/\d+$/.test(pathname)) {
+    return [
+      ...base,
+      { label: "Phiên của tôi", href: "/me/auctions" },
+      { label: "Quản lý phiên" },
+    ];
+  }
   const found = ACCOUNT_NAV.find((item) => pathname.startsWith(item.href));
-  return found?.label ?? "Tài khoản";
+  return [...base, { label: found?.label ?? "Tài khoản" }];
 }
 
 function AccountLayoutInner({
@@ -53,7 +91,7 @@ function AccountLayoutInner({
 
   useDialogFocusTrap(drawerOpen, drawerRef, closeDrawer);
 
-  const currentLabel = resolveCurrentSectionLabel(pathname);
+  const breadcrumbItems = resolveAccountBreadcrumbs(pathname);
 
   const renderNavLinks = (onNavigate?: () => void) => (
     <nav aria-label="Menu tài khoản" className="space-y-1">
@@ -69,6 +107,7 @@ function AccountLayoutInner({
           <Link
             key={item.href}
             href={item.href}
+            aria-current={active ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
               "flex h-11 items-center justify-between rounded-md px-3 text-small font-medium transition-colors",
@@ -99,20 +138,14 @@ function AccountLayoutInner({
 
       <div className="mx-auto w-full max-w-page flex-1 px-4 py-6 md:px-6 lg:px-8">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <Breadcrumb
-            items={[
-              { label: "Trang chủ", href: "/" },
-              { label: "Tài khoản", href: "/me/profile" },
-              { label: currentLabel },
-            ]}
-          />
+          <Breadcrumb items={breadcrumbItems} className="min-w-0" />
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Mở danh mục tài khoản"
-            className="inline-flex h-11 items-center gap-2 rounded-md border border-border-brand bg-surface px-3 text-small font-medium text-text lg:hidden hover:bg-surface-subtle"
+            className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border-brand bg-surface px-3 text-small font-medium text-text lg:hidden hover:bg-surface-subtle"
           >
-            <MenuIcon className="size-4" />
+            <MenuIcon className="size-4 shrink-0" />
             <span>Tài khoản</span>
           </button>
         </div>

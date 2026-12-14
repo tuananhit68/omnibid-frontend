@@ -2,7 +2,12 @@ import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 
 import { mockNowMs } from "./db";
 import { MockHttpError, mockError } from "./errors";
 import { ensureMockSchedulerStarted, tickMockScheduler } from "./scheduler";
-import { handleLogin, handleLogout, handleRegister } from "./handlers/auth";
+import {
+  handleLogin,
+  handleLogout,
+  handleRefresh,
+  handleRegister,
+} from "./handlers/auth";
 import {
   handleGetMe,
   handlePatchMe,
@@ -152,6 +157,9 @@ async function routeMockRequest(
   }
   if (method === "POST" && path === "/auth/login") {
     return { status: 200, data: handleLogin(parseJsonBody(config.data)) };
+  }
+  if (method === "POST" && path === "/auth/refresh") {
+    return { status: 200, data: handleRefresh() };
   }
   if (method === "POST" && path === "/auth/logout") {
     return { status: 200, data: handleLogout(authHeader) };

@@ -8,6 +8,8 @@ const SESSION_KEY = "omnibid_session_v4";
 const COOKIE_AUTH = "omnibid_auth";
 const COOKIE_ROLE = "omnibid_role";
 const SESSION_EVENT = "omnibid:session-change";
+// Cờ cookie cho proxy.ts sống lâu hơn accessToken ngắn hạn (15 phút) để client kịp refresh bằng HttpOnly cookie
+const FLAG_COOKIE_MAX_AGE_SEC = 7 * 24 * 60 * 60;
 
 export interface StoredSession {
   accessToken: string;
@@ -19,13 +21,9 @@ function isBrowser(): boolean {
   return typeof window !== "undefined";
 }
 
-function setFlagCookie(name: string, value: string, expiresAtIso: string) {
+function setFlagCookie(name: string, value: string) {
   if (!isBrowser()) return;
-  const expiresDate = new Date(expiresAtIso);
-  const expiresPart = Number.isNaN(expiresDate.getTime())
-    ? ""
-    : `; expires=${expiresDate.toUTCString()}`;
-  document.cookie = `${name}=${encodeURIComponent(value)}${expiresPart}; path=/; SameSite=Lax`;
+  document.cookie = `${name}=${encodeURIComponent(value)}; max-age=${FLAG_COOKIE_MAX_AGE_SEC}; path=/; SameSite=Lax`;
 }
 
 function clearCookie(name: string) {
@@ -38,10 +36,10 @@ function notifySessionChange() {
   window.dispatchEvent(new Event(SESSION_EVENT));
 }
 
-export function isSessionExpired(expiresAt: string): boolean {
+export function isSessionExpired(expiresAt: string, bufferMs = 0): boolean {
   const ms = Date.parse(expiresAt);
   if (Number.isNaN(ms)) return false;
-  return Date.now() >= ms;
+  return Date.now() + bufferMs >= ms;
 }
 
 export function getStoredSession(): StoredSession | null {
@@ -61,7 +59,6 @@ export function getAccessToken(): string | null {
   const session = getStoredSession();
   if (!session) return null;
   if (isSessionExpired(session.expiresAt)) {
-    clearSession();
     return null;
   }
   return session.accessToken;
@@ -76,8 +73,8 @@ export function saveSession(login: LoginResponse): void {
   };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   // Cookie chỉ chứa cờ phân quyền cho proxy.ts, tuyệt đối không lưu JWT
-  setFlagCookie(COOKIE_AUTH, "1", login.expiresAt);
-  setFlagCookie(COOKIE_ROLE, login.user.role, login.expiresAt);
+  setFlagCookie(COOKIE_AUTH, "1");
+  setFlagCookie(COOKIE_ROLE, login.user.role);
   notifySessionChange();
 }
 
@@ -90,7 +87,7 @@ export function updateSessionUser(patch: Partial<UserSummary>): void {
     user: { ...current.user, ...patch },
   };
   localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
-  setFlagCookie(COOKIE_ROLE, updated.user.role, updated.expiresAt);
+  setFlagCookie(COOKIE_ROLE, updated.user.role);
   notifySessionChange();
 }
 
@@ -111,6 +108,7 @@ export function clearSession(): void {
 export interface SessionState {
   user: UserSummary | null;
   token: string | null;
+  expiresAt: string | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
   ready: boolean;
@@ -122,15 +120,6 @@ export function useSession(): SessionState {
 
   const syncFromStorage = useCallback(() => {
     const current = getStoredSession();
-    if (current && isSessionExpired(current.expiresAt)) {
-      clearSession();
-      setSession(null);
-      setReady(true);
-      if (isBrowser() && !window.location.pathname.startsWith("/login")) {
-        window.location.href = "/login?reason=expired";
-      }
-      return;
-    }
     setSession(current);
     setReady(true);
   }, []);
@@ -153,36 +142,14 @@ export function useSession(): SessionState {
     };
   }, [syncFromStorage]);
 
-  // Kiểm tra tự đăng xuất khi hết expiresAt
-  useEffect(() => {
-    if (!session) return;
-    const msLeft = Date.parse(session.expiresAt) - Date.now();
-    if (Number.isNaN(msLeft)) return;
-    if (msLeft <= 0) {
-      clearSession();
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSession(null);
-      if (isBrowser() && !window.location.pathname.startsWith("/login")) {
-        window.location.href = "/login?reason=expired";
-      }
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      clearSession();
-      setSession(null);
-      if (isBrowser() && !window.location.pathname.startsWith("/login")) {
-        window.location.href = "/login?reason=expired";
-      }
-    }, Math.min(msLeft, 2_147_483_647));
-    return () => window.clearTimeout(timer);
-  }, [session]);
-
   const user = session?.user ?? null;
   const token = session?.accessToken ?? null;
+  const expiresAt = session?.expiresAt ?? null;
 
   return {
     user,
     token,
+    expiresAt,
     isAuthenticated: Boolean(user && token),
     isAdmin: user?.role === UserRole.ADMIN,
     ready,

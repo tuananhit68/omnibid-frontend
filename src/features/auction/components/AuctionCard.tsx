@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { getButtonClassName } from "@/components/ui/Button";
 import { useSharedNowMs } from "@/components/ui/CountdownTimer";
 import { calculateCountdown, formatDateTime, formatMoney } from "@/lib/format";
@@ -11,6 +12,8 @@ import { ReserveBadge } from "./ReserveBadge";
 
 export interface AuctionCardProps {
   auction: AuctionSummary;
+  priority?: boolean;
+  sizes?: string;
 }
 
 function ActiveAuctionMeta({
@@ -36,7 +39,11 @@ function ActiveAuctionMeta({
   );
 }
 
-export function AuctionCard({ auction }: AuctionCardProps) {
+export function AuctionCard({
+  auction,
+  priority = false,
+  sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
+}: AuctionCardProps) {
   const isActive = auction.status === AuctionStatus.ACTIVE;
   const isScheduled = auction.status === AuctionStatus.SCHEDULED;
 
@@ -58,20 +65,14 @@ export function AuctionCard({ auction }: AuctionCardProps) {
         aria-hidden="true"
         className="relative block aspect-4/3 w-full overflow-hidden bg-surface-subtle"
       >
-        {auction.primaryImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={auction.primaryImageUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center text-caption text-text-tertiary">
-            Chưa có ảnh
-          </div>
-        )}
+        <SafeImage
+          src={auction.primaryImageUrl}
+          alt=""
+          fill
+          priority={priority}
+          sizes={sizes}
+          className="size-full object-cover"
+        />
         <div className="absolute left-3 top-3">
           <StatusBadge statusType="auction" value={auction.status} />
         </div>
@@ -87,7 +88,7 @@ export function AuctionCard({ auction }: AuctionCardProps) {
           </div>
           <Link
             href={`/auctions/${auction.id}`}
-            className="block text-h4 text-text hover:text-primary-600 line-clamp-2 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-xs"
+            className="block min-h-11 md:min-h-0 text-h4 text-text hover:text-primary-600 line-clamp-2 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-xs"
           >
             {auction.title}
           </Link>

@@ -533,6 +533,7 @@ const ENDPOINT_SCHEMA_RULES: EndpointSchemaRule[] = [
   // Auth & Users
   { method: "POST", pattern: /^\/auth\/register$/, schema: UserProfileSchema },
   { method: "POST", pattern: /^\/auth\/login$/, schema: LoginResponseSchema },
+  { method: "POST", pattern: /^\/auth\/refresh$/, schema: LoginResponseSchema },
   { method: "POST", pattern: /^\/auth\/logout$/, schema: MessageResponseSchema },
   { method: "GET", pattern: /^\/users\/me$/, schema: UserProfileSchema },
   { method: "PATCH", pattern: /^\/users\/me$/, schema: UserProfileSchema },

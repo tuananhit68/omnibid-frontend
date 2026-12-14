@@ -3,6 +3,7 @@
 import { useRef, useState, type TouchEvent } from "react";
 import { cn } from "@/lib/cn";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { SafeImage } from "@/components/ui/SafeImage";
 import type { ProductImage } from "../types";
 
 export interface ImageGalleryProps {
@@ -48,20 +49,15 @@ export function ImageGallery({ images, title }: ImageGalleryProps) {
         onTouchEnd={handleTouchEnd}
         className="relative aspect-4/3 w-full overflow-hidden rounded-xl border border-border-brand bg-surface-subtle select-none"
       >
-        {current ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={current.imageUrl}
-            alt={title}
-            fetchPriority="high"
-            decoding="async"
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center text-small text-text-tertiary">
-            Chưa có hình ảnh
-          </div>
-        )}
+        <SafeImage
+          src={current?.imageUrl}
+          alt={title}
+          fill
+          priority
+          sizes="(max-width: 1024px) 100vw, 58vw"
+          className="size-full object-cover"
+          fallbackLabel="Chưa có hình ảnh"
+        />
 
         {images.length > 1 && (
           <>
@@ -103,19 +99,19 @@ export function ImageGallery({ images, title }: ImageGalleryProps) {
               onClick={() => setSelectedIndex(idx)}
               aria-label={`Xem ảnh ${idx + 1}`}
               className={cn(
-                "size-16 sm:size-20 shrink-0 overflow-hidden rounded-lg border-2 bg-surface-subtle transition-colors focus-visible:outline-2 focus-visible:outline-focus",
+                "relative size-16 sm:size-20 shrink-0 overflow-hidden rounded-lg border-2 bg-surface-subtle transition-colors focus-visible:outline-2 focus-visible:outline-focus",
                 idx === safeIndex
                   ? "border-primary-600"
                   : "border-transparent hover:border-border-strong"
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <SafeImage
                 src={img.imageUrl}
                 alt={`${title} - ảnh ${idx + 1}`}
-                loading="lazy"
-                decoding="async"
+                fill
+                sizes="80px"
                 className="size-full object-cover"
+                iconClassName="size-4"
               />
             </button>
           ))}

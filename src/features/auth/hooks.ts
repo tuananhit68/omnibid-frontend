@@ -19,6 +19,7 @@ export function useLogin() {
     mutationFn: (credentials: LoginRequest) => loginUser(credentials),
     onSuccess: (loginResp) => {
       saveSession(loginResp);
+      resetWsClient();
     },
   });
 }

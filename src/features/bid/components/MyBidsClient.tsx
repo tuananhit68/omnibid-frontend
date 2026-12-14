@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { isApiError } from "@/lib/api/types";
 import { formatDateTime, formatDisplayCode, formatMoney } from "@/lib/format";
-import { AuctionStatus } from "@/types/enums";
+import { AuctionStatus, type OrderStatus } from "@/types/enums";
+import { useOrders } from "@/features/order/hooks";
 import { Button, getButtonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -64,6 +65,22 @@ export function MyBidsClient() {
   const totalPages = data?.totalPages ?? 0;
   const totalElements = data?.totalElements ?? 0;
 
+  const hasOrderIds = useMemo(
+    () => bids.some((row) => row.orderId !== null),
+    [bids]
+  );
+  const { data: buyerOrdersData } = useOrders(
+    { role: "BUYER", page: 0, size: 100 },
+    hasOrderIds
+  );
+  const orderStatusMap = useMemo(() => {
+    const map = new Map<number, OrderStatus>();
+    for (const order of buyerOrdersData?.data.content ?? []) {
+      map.set(order.id, order.status);
+    }
+    return map;
+  }, [buyerOrdersData?.data.content]);
+
   const filteredBids = useMemo(() => {
     if (quickFilter === "ALL") return bids;
     if (quickFilter === "ACTIVE") {
@@ -106,7 +123,7 @@ export function MyBidsClient() {
         header: "Thời điểm",
         render: (row) => (
           <span className="text-small text-text-secondary tabular">
-            {formatDateTime(row.createdAt)}
+            {formatDateTime(row.createdAt, "DD/MM/YY HH:mm")}
           </span>
         ),
       },
@@ -132,10 +149,16 @@ export function MyBidsClient() {
         key: "actions",
         header: "Thao tác",
         align: "right",
-        render: (row) => <MyBidActionLink row={row} />,
+        sticky: "right",
+        render: (row) => (
+          <MyBidActionLink
+            row={row}
+            orderStatus={row.orderId ? orderStatusMap.get(row.orderId) : undefined}
+          />
+        ),
       },
     ],
-    []
+    [orderStatusMap]
   );
 
   const errorMessage = isError
@@ -275,7 +298,15 @@ export function MyBidsClient() {
                 ))}
               </div>
             ) : (
-              filteredBids.map((row) => <MyBidMobileCard key={row.id} row={row} />)
+              filteredBids.map((row) => (
+                <MyBidMobileCard
+                  key={row.id}
+                  row={row}
+                  orderStatus={
+                    row.orderId ? orderStatusMap.get(row.orderId) : undefined
+                  }
+                />
+              ))
             )}
           </div>
           {!isLoading && totalElements > 0 && (

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 256" width="940" height="256" role="img" aria-labelledby="title">
+  <title id="title">OmniBid primary horizontal logo</title>
+  <g id="symbol">
+    <path fill="#0037B0" d="M 226.5 154.4 A 102 102 0 1 1 101.6 29.5 L 110.9 64.2 A 66 66 0 1 0 191.8 145.1 Z"/>
+    <path fill="#0037B0" d="M 161.9 29 L 227 94.1 L 200.1 120.9 L 176.1 96.9 L 126.6 146.4 A 12 12 0 0 1 109.6 129.4 L 159.1 79.9 L 135.1 55.9 Z"/>
+  </g>
+  <g id="wordmark">
+    <path fill="#0037B0" fill-rule="evenodd" d="M 344 70 A 58 58 0 1 1 343.9 70 Z M 344 90 A 38 38 0 1 1 343.9 90 Z"/>
+    <path fill="#0037B0" d="M 420 184 V 106 H 439 V 107.8 A 36 36 0 0 1 482 115.1 A 36 36 0 0 1 544 140 V 184 H 524 V 140 A 16 16 0 0 0 492 140 V 184 H 472 V 140 A 16 16 0 0 0 440 140 V 184 Z"/>
+    <path fill="#0037B0" d="M 562 184 V 106 H 581 V 107.8 A 36 36 0 0 1 634 140 V 184 H 614 V 140 A 16 16 0 0 0 582 140 V 184 Z"/>
+    <path fill="#0037B0" d="M 652 106 H 672 V 184 H 652 Z"/>
+    <path fill="#0037B0" d="M 662 73 A 11 11 0 1 1 661.9 73 Z"/>
+    <path fill="#0037B0" fill-rule="evenodd" d="M 694 72 H 744 A 30 30 0 0 1 763.2 125 A 32 32 0 0 1 746 184 H 694 Z M 714 89 H 743 A 13 13 0 0 1 743 115 H 714 Z M 714 134 H 745 A 16 16 0 0 1 745 166 H 714 Z"/>
+    <path fill="#0037B0" d="M 796 106 H 816 V 184 H 796 Z"/>
+    <path fill="#0037B0" d="M 806 73 A 11 11 0 1 1 805.9 73 Z"/>
+    <path fill="#0037B0" fill-rule="evenodd" d="M 892 72 H 912 V 184 H 893 V 179.8 A 41 41 0 1 1 892 108.2 Z M 872 123 A 21 21 0 1 1 871.9 123 Z"/>
+  </g>
+</svg>
