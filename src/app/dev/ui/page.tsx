@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { IS_MOCK_MODE } from "@/lib/api/client";
 import {
   Avatar,
   Button,
@@ -36,6 +38,13 @@ import {
 import { toBackendDateTimeString } from "@/lib/format";
 
 export default function DevUiPage() {
+  if (process.env.NODE_ENV === "production" && !IS_MOCK_MODE) {
+    notFound();
+  }
+  return <DevUiShowcase />;
+}
+
+function DevUiShowcase() {
   const [segment, setSegment] = useState<"all" | "active" | "ended">("all");
   const [money, setMoney] = useState<number | undefined>(5_400_000);
   const [dateTime, setDateTime] = useState<string>(() =>
