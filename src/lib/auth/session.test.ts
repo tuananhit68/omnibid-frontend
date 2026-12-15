@@ -7,6 +7,7 @@ import {
   getStoredSession,
   isSessionExpired,
   saveSession,
+  subscribeSessionChange,
   updateSessionUser,
 } from "@/lib/auth/session";
 import { UserRole, UserStatus } from "@/types/enums";
@@ -332,6 +333,85 @@ describe("session storage and token helpers", () => {
       expect(eventListener).toHaveBeenCalledTimes(1);
 
       window.removeEventListener(SESSION_EVENT, eventListener);
+    });
+  });
+
+  describe("cross-tab storage sync", () => {
+    it("notifies subscribers and dispatches SESSION_EVENT when another tab updates omnibid_session_v4", () => {
+      const subscriber = vi.fn();
+      const eventListener = vi.fn();
+      const unsubscribe = subscribeSessionChange(subscriber);
+      window.addEventListener(SESSION_EVENT, eventListener);
+
+      const newSession = {
+        accessToken: "tab-2-fresh-token",
+        expiresAt: "2026-05-10T10:30:00Z",
+        user: createUser(),
+      };
+      const serialized = JSON.stringify(newSession);
+      localStorage.setItem(SESSION_KEY, serialized);
+
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: SESSION_KEY,
+          newValue: serialized,
+        })
+      );
+
+      expect(eventListener).toHaveBeenCalledTimes(1);
+      expect(subscriber).toHaveBeenCalledTimes(1);
+      expect(subscriber).toHaveBeenCalledWith(newSession);
+
+      window.removeEventListener(SESSION_EVENT, eventListener);
+      unsubscribe();
+    });
+
+    it("notifies subscribers with null when another tab removes omnibid_session_v4 or clears storage", () => {
+      saveSession(createLoginResponse());
+      const subscriber = vi.fn();
+      const unsubscribe = subscribeSessionChange(subscriber);
+
+      localStorage.removeItem(SESSION_KEY);
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: SESSION_KEY,
+          newValue: null,
+        })
+      );
+
+      localStorage.clear();
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: null,
+          newValue: null,
+        })
+      );
+
+      expect(subscriber).toHaveBeenCalledTimes(2);
+      expect(subscriber).toHaveBeenNthCalledWith(1, null);
+      expect(subscriber).toHaveBeenNthCalledWith(2, null);
+
+      unsubscribe();
+    });
+
+    it("ignores storage events for unrelated keys", () => {
+      const subscriber = vi.fn();
+      const eventListener = vi.fn();
+      const unsubscribe = subscribeSessionChange(subscriber);
+      window.addEventListener(SESSION_EVENT, eventListener);
+
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "other_key",
+          newValue: "123",
+        })
+      );
+
+      expect(eventListener).not.toHaveBeenCalled();
+      expect(subscriber).not.toHaveBeenCalled();
+
+      window.removeEventListener(SESSION_EVENT, eventListener);
+      unsubscribe();
     });
   });
 });

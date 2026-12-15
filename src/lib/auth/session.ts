@@ -4,10 +4,10 @@ import { useEffect, useState, useCallback } from "react";
 import type { LoginResponse, UserSummary } from "@/lib/api/contract";
 import { UserRole } from "@/types/enums";
 
-const SESSION_KEY = "omnibid_session_v4";
+export const SESSION_KEY = "omnibid_session_v4";
 const COOKIE_AUTH = "omnibid_auth";
 const COOKIE_ROLE = "omnibid_role";
-const SESSION_EVENT = "omnibid:session-change";
+export const SESSION_EVENT = "omnibid:session-change";
 // Cờ cookie cho proxy.ts sống lâu hơn accessToken ngắn hạn (15 phút) để client kịp refresh bằng HttpOnly cookie
 const FLAG_COOKIE_MAX_AGE_SEC = 7 * 24 * 60 * 60;
 
@@ -31,9 +31,37 @@ function clearCookie(name: string) {
   document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`;
 }
 
-function notifySessionChange() {
+export function notifySessionChange() {
   if (!isBrowser()) return;
   window.dispatchEvent(new Event(SESSION_EVENT));
+}
+
+let storageSyncInitialized = false;
+
+export function initSessionStorageSync(): void {
+  if (!isBrowser() || storageSyncInitialized) return;
+  storageSyncInitialized = true;
+  window.addEventListener("storage", (event: StorageEvent) => {
+    if (event.key === null || event.key === SESSION_KEY) {
+      notifySessionChange();
+    }
+  });
+}
+
+initSessionStorageSync();
+
+export function subscribeSessionChange(
+  listener: (session: StoredSession | null) => void
+): () => void {
+  if (!isBrowser()) return () => {};
+  initSessionStorageSync();
+  const handleChange = () => {
+    listener(getStoredSession());
+  };
+  window.addEventListener(SESSION_EVENT, handleChange);
+  return () => {
+    window.removeEventListener(SESSION_EVENT, handleChange);
+  };
 }
 
 export function isSessionExpired(expiresAt: string, bufferMs = 0): boolean {
@@ -125,19 +153,12 @@ export function useSession(): SessionState {
   }, []);
 
   useEffect(() => {
+    initSessionStorageSync();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     syncFromStorage();
 
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === SESSION_KEY) {
-        syncFromStorage();
-      }
-    };
-
-    window.addEventListener("storage", handleStorage);
     window.addEventListener(SESSION_EVENT, syncFromStorage);
     return () => {
-      window.removeEventListener("storage", handleStorage);
       window.removeEventListener(SESSION_EVENT, syncFromStorage);
     };
   }, [syncFromStorage]);

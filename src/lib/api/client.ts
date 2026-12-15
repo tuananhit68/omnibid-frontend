@@ -11,7 +11,9 @@ import {
   getAccessToken,
   getStoredSession,
   isSessionExpired,
+  notifySessionChange,
   saveSession,
+  type StoredSession,
 } from "@/lib/auth/session";
 import { validateEndpointResponse, type LoginResponse } from "./contract";
 import { ApiError, type ApiFailure, type ApiSuccess } from "./types";
@@ -71,25 +73,64 @@ if (IS_MOCK_MODE) {
 }
 
 // Single-flight refresh lock: tránh gửi đồng thời nhiều POST /auth/refresh gây false reuse detection
+const AUTH_REFRESH_LOCK_NAME = "omnibid-auth-refresh";
+const REFRESH_VALID_BUFFER_MS = 60_000;
 let activeRefreshPromise: Promise<LoginResponse | null> | null = null;
 
-export async function refreshSession(): Promise<LoginResponse | null> {
+function storedSessionToLoginResponse(session: StoredSession): LoginResponse {
+  const expiryMs = Date.parse(session.expiresAt);
+  const expiresIn = Number.isNaN(expiryMs)
+    ? 0
+    : Math.max(0, Math.floor((expiryMs - Date.now()) / 1000));
+  return {
+    accessToken: session.accessToken,
+    tokenType: "Bearer",
+    expiresIn,
+    expiresAt: session.expiresAt,
+    role: session.user.role,
+    user: session.user,
+  };
+}
+
+async function withAuthRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  if (locks && typeof locks.request === "function") {
+    return locks.request(AUTH_REFRESH_LOCK_NAME, async () => task());
+  }
+  return task();
+}
+
+export async function refreshSession(options?: {
+  failedAccessToken?: string;
+}): Promise<LoginResponse | null> {
   if (!isBrowser()) return null;
   if (activeRefreshPromise) return activeRefreshPromise;
 
   activeRefreshPromise = (async () => {
     try {
-      const response = await apiClient.request<ApiSuccess<LoginResponse>>({
-        method: "POST",
-        url: "/auth/refresh",
-        withCredentials: true,
+      return await withAuthRefreshLock(async () => {
+        const stored = getStoredSession();
+        if (
+          stored &&
+          !isSessionExpired(stored.expiresAt, REFRESH_VALID_BUFFER_MS) &&
+          stored.accessToken !== options?.failedAccessToken
+        ) {
+          notifySessionChange();
+          return storedSessionToLoginResponse(stored);
+        }
+
+        const response = await apiClient.request<ApiSuccess<LoginResponse>>({
+          method: "POST",
+          url: "/auth/refresh",
+          withCredentials: true,
+        });
+        const loginData = response.data.data;
+        if (loginData?.accessToken && loginData?.user) {
+          saveSession(loginData);
+          return loginData;
+        }
+        return null;
       });
-      const loginData = response.data.data;
-      if (loginData?.accessToken && loginData?.user) {
-        saveSession(loginData);
-        return loginData;
-      }
-      return null;
     } catch {
       return null;
     } finally {
@@ -237,7 +278,14 @@ apiClient.interceptors.response.use(
     ) {
       if (originalConfig && !originalConfig._retry && getStoredSession()) {
         originalConfig._retry = true;
-        const refreshed = await refreshSession();
+        const authHeader = originalConfig.headers?.Authorization;
+        const failedAccessToken =
+          typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+            ? authHeader.slice("Bearer ".length)
+            : undefined;
+        const refreshed = await refreshSession(
+          failedAccessToken ? { failedAccessToken } : undefined
+        );
         if (refreshed?.accessToken) {
           originalConfig.headers = originalConfig.headers ?? {};
           originalConfig.headers.Authorization = `Bearer ${refreshed.accessToken}`;

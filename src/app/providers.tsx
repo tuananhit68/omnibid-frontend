@@ -20,9 +20,11 @@ function AuthAndRealtimeBridge() {
     const expiryMs = Date.parse(expiresAt);
     if (Number.isNaN(expiryMs)) return;
 
+    let cancelled = false;
     const delayMs = Math.max(0, expiryMs - Date.now() - REFRESH_BEFORE_EXPIRY_MS);
     const timer = window.setTimeout(async () => {
       const refreshed = await refreshSession();
+      if (cancelled) return;
       if (!refreshed) {
         clearSession();
         resetWsClient();
@@ -41,7 +43,10 @@ function AuthAndRealtimeBridge() {
       }
     }, Math.min(delayMs, 2_147_483_647));
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [ready, isAuthenticated, expiresAt]);
 
   // Đăng ký /user/queue/notifications realtime cho USER đã đăng nhập
