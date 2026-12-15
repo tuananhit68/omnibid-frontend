@@ -48,6 +48,8 @@ export interface AuctionDetailClientProps {
 }
 
 const BIDS_PAGE_SIZE = 20;
+const CLOSING_POLL_INTERVAL_MS = 4_000;
+const CLOSING_POLL_MAX_ATTEMPTS = 6;
 
 export function AuctionDetailClient({
   auctionId,
@@ -59,7 +61,9 @@ export function AuctionDetailClient({
   const [flash, setFlash] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [timerExpired, setTimerExpired] = useState(false);
-  const expireTimerRef = useRef<number | null>(null);
+  const [trackedClosingKey, setTrackedClosingKey] = useState<string>(
+    `${auctionId}:${initialAuction?.status ?? ""}`
+  );
   const flashTimerRef = useRef<number | null>(null);
 
   const {
@@ -69,6 +73,21 @@ export function AuctionDetailClient({
     error,
     refetch,
   } = useAuctionDetail(auctionId, initialAuction);
+
+  const auctionStatus = detailWrap?.data.status;
+  const closingKey = `${auctionId}:${auctionStatus ?? ""}`;
+  if (closingKey !== trackedClosingKey) {
+    setTrackedClosingKey(closingKey);
+    if (timerExpired) {
+      setTimerExpired(false);
+    }
+  }
+  const isClosing = timerExpired && auctionStatus === AuctionStatus.ACTIVE;
+
+  const refetchRef = useRef(refetch);
+  useEffect(() => {
+    refetchRef.current = refetch;
+  }, [refetch]);
 
   const {
     data: bidsInfinite,
@@ -100,24 +119,32 @@ export function AuctionDetailClient({
 
   useEffect(() => {
     return () => {
-      if (expireTimerRef.current !== null) {
-        window.clearTimeout(expireTimerRef.current);
-      }
       if (flashTimerRef.current !== null) {
         window.clearTimeout(flashTimerRef.current);
       }
     };
   }, []);
 
+  useEffect(() => {
+    if (!isClosing) return;
+
+    let attempts = 0;
+    const intervalId = window.setInterval(() => {
+      attempts += 1;
+      void refetchRef.current();
+      if (attempts >= CLOSING_POLL_MAX_ATTEMPTS) {
+        window.clearInterval(intervalId);
+      }
+    }, CLOSING_POLL_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [isClosing, auctionId]);
+
   const handleExpire = useCallback(() => {
     setTimerExpired(true);
-    if (expireTimerRef.current !== null) {
-      window.clearTimeout(expireTimerRef.current);
-    }
-    expireTimerRef.current = window.setTimeout(() => {
-      refetch();
-    }, 15_000);
-  }, [refetch]);
+  }, []);
 
   const allBids = useMemo(() => {
     if (!bidsInfinite) return [];
@@ -164,7 +191,6 @@ export function AuctionDetailClient({
 
   const auction = detailWrap.data;
   const serverOffsetMs = detailWrap.serverOffsetMs;
-  const isClosing = timerExpired && auction.status === AuctionStatus.ACTIVE;
 
   const isWinnerWithOrder =
     auction.status === AuctionStatus.ENDED &&

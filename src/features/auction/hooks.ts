@@ -168,17 +168,38 @@ export function useCancelAuction() {
   });
 }
 
+export function insertBidSorted(
+  bids: BidHistoryItem[],
+  newBid: BidHistoryItem
+): BidHistoryItem[] | null {
+  if (bids.some((b) => b.id === newBid.id)) {
+    return null;
+  }
+  return [newBid, ...bids].sort((a, b) =>
+    b.amount !== a.amount ? b.amount - a.amount : b.id - a.id
+  );
+}
+
 export function usePlaceBid() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (body: PlaceBidRequest) => placeBid(body),
     onSuccess: (res, variables) => {
+      let syncState: "empty" | "stale" | "same" | "advanced" = "empty";
+
       queryClient.setQueryData<{ data: AuctionDetail; serverOffsetMs: number }>(
         auctionKeys.detail(variables.auctionId),
         (prev) => {
-          if (!prev) return prev;
-          if (res.bidCount < prev.data.bidCount) return prev;
+          if (!prev) {
+            syncState = "empty";
+            return prev;
+          }
+          if (res.bidCount < prev.data.bidCount) {
+            syncState = "stale";
+            return prev;
+          }
+          syncState = res.bidCount === prev.data.bidCount ? "same" : "advanced";
           return {
             ...prev,
             data: {
@@ -192,12 +213,28 @@ export function usePlaceBid() {
         }
       );
 
-      queryClient.invalidateQueries({
-        queryKey: auctionKeys.detail(variables.auctionId),
-      });
-      queryClient.invalidateQueries({
+      if (syncState === "empty" || syncState === "advanced") {
+        queryClient.invalidateQueries({
+          queryKey: auctionKeys.detail(variables.auctionId),
+        });
+      }
+
+      const bidsQueries = queryClient.getQueriesData<
+        InfiniteData<Page<BidHistoryItem>>
+      >({
         queryKey: ["auctions", "bids", variables.auctionId],
       });
+      const bidAlreadyCached = bidsQueries.some(([, data]) =>
+        data?.pages.some((page) =>
+          page.content.some((item) => item.id === res.bidId)
+        )
+      );
+
+      if (!bidAlreadyCached) {
+        queryClient.invalidateQueries({
+          queryKey: ["auctions", "bids", variables.auctionId],
+        });
+      }
     },
   });
 }
@@ -225,6 +262,7 @@ export function useAuctionRealtime(
       if (event.type === "BID_PLACED") {
         let wasOutbid = false;
         let accepted = false;
+        let isNewer = false;
 
         queryClient.setQueryData<{ data: AuctionDetail; serverOffsetMs: number }>(
           auctionKeys.detail(auctionId),
@@ -234,6 +272,7 @@ export function useAuctionRealtime(
 
             const isNewerBid = event.bidCount > prev.data.bidCount;
             accepted = true;
+            isNewer = isNewerBid;
 
             if (isNewerBid && prev.data.viewerIsLeading) {
               wasOutbid = true;
@@ -255,6 +294,8 @@ export function useAuctionRealtime(
           }
         );
 
+        if (!accepted) return;
+
         if (event.bid) {
           const newBid = event.bid;
           queryClient.setQueriesData<InfiniteData<Page<BidHistoryItem>>>(
@@ -262,12 +303,13 @@ export function useAuctionRealtime(
             (prev) => {
               if (!prev || prev.pages.length === 0) return prev;
               const firstPage = prev.pages[0];
-              if (firstPage.content.some((b) => b.id === newBid.id)) {
+              const sortedContent = insertBidSorted(firstPage.content, newBid);
+              if (!sortedContent) {
                 return prev;
               }
               const updatedFirst: Page<BidHistoryItem> = {
                 ...firstPage,
-                content: [newBid, ...firstPage.content],
+                content: sortedContent,
                 totalElements: firstPage.totalElements + 1,
               };
               return {
@@ -278,7 +320,7 @@ export function useAuctionRealtime(
           );
         }
 
-        if (accepted) {
+        if (isNewer) {
           callbacksRef.current.onBidFlash?.();
         }
         if (wasOutbid) {

@@ -34,8 +34,11 @@ export function BidForm({
     }
   }
 
+  const isDisabled = disabled || placeBidMutation.isPending;
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (isDisabled) return;
     setErrorMsg(null);
 
     if (!amount || !Number.isInteger(amount) || amount < minNextBid) {
@@ -73,8 +76,6 @@ export function BidForm({
       }
     );
   };
-
-  const isDisabled = disabled || placeBidMutation.isPending;
 
   return (
     <form
@@ -118,7 +119,7 @@ export function BidForm({
         variant="money"
         size="xl"
         loading={placeBidMutation.isPending}
-        disabled={disabled}
+        disabled={isDisabled}
         className="w-full"
       >
         Đặt giá
