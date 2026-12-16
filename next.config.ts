@@ -5,6 +5,7 @@ const isMockMode = process.env.NEXT_PUBLIC_API_MODE === "mock";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+<<<<<<< HEAD
   images: {
     unoptimized: isMockMode,
     remotePatterns: [
@@ -14,6 +15,8 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+=======
+>>>>>>> origin/main
   turbopack: {
     rules: {
       "*.css": {

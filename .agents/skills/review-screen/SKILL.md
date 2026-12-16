@@ -24,4 +24,14 @@ Lập danh sách vấn đề trước (P0 chặn demo · P1 sai nghiệp vụ/h�
 - [ ] Bàn phím, focus, label/lỗi `aria-describedby`, `aria-live` giá, vùng bấm ≥ 44px, tương phản.
 - [ ] 375px không cuộn ngang; bảng thành thẻ hoặc cuộn trong khung; 768/1280 theo DESIGN_SYSTEM §5.
 ## 6. Kỹ thuật
+<<<<<<< HEAD
 - [ ] `lint`, `typecheck`, `build` pass; không `console.log`, `any` thừa, code chết; `'use client'` ở lá.
+=======
+
+- [ ] `npm run lint`, `npm run typecheck`, `npm run build` pass.
+- [ ] Không có `console.log`, `any` không cần thiết, code chết, TODO không ghi lý do.
+- [ ] `'use client'` chỉ ở component lá cần thiết.
+
+Có thể bổ sung một lượt kiểm tra bằng skill thiết kế theo `.agents/rules/design-skills.md` (chỉ audit, không đổi phong cách).
+
+>>>>>>> origin/main

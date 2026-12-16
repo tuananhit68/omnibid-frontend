@@ -118,8 +118,24 @@ File `.env.example` mặc định cấu hình chế độ `live`. Tạo `.env.lo
 ## Cấu trúc thư mục
 
 ```text
+<<<<<<< HEAD
 design/tokens/            # Bảng màu khóa từ Figma (chỉ đọc)
 docs/v4/PROGRESS.md       # Nhật ký tiến độ, quyết định và lệch hợp đồng
+=======
+.agents/
+  rules/            # quy tắc cho agent Antigravity (tự nạp theo ngữ cảnh)
+  workflows/        # lệnh /phase-0-foundation, /build-screen, /review-screen, /new-component
+AGENTS.md           # hướng dẫn tổng cho agent (luôn được nạp)
+design/             # bàn giao từ Figma – chỉ đọc
+  README.md         # mục lục 28 màn hình
+  gaps.md           # chỗ Figma lệch backend – đọc trước khi code
+  layouts.md        # khung trang + responsive
+  components.md     # thư viện component
+  tokens/tokens.css # màu, chữ, bo góc, bóng
+  specs/            # spec từng màn hình S00–S26
+  outline/          # cây layer đầy đủ từng frame
+  screens/          # ảnh PNG @2x
+>>>>>>> origin/main
 src/
   app/
     (public)/             # /, /auctions, /auctions/[id]
