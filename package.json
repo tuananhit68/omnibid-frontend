@@ -6,14 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-<<<<<<< HEAD
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
-=======
-    "lint": "eslint"
->>>>>>> origin/main
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.3",
