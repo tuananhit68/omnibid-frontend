@@ -3,6 +3,7 @@ import type {
   AvatarResponse,
   ChangePasswordRequest,
   MessageResponse,
+  SetPasswordRequest,
   UpdateProfileRequest,
   UserProfile,
 } from "./types";
@@ -39,5 +40,16 @@ export async function changePassword(
     method: "PATCH",
     url: "/users/me/password",
     data: body,
+  });
+}
+
+export async function setPassword(
+  body: SetPasswordRequest
+): Promise<MessageResponse> {
+  return apiRequest<MessageResponse>({
+    method: "POST",
+    url: "/users/me/set-password",
+    data: body,
+    withCredentials: true,
   });
 }

@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { cn } from "@/lib/cn";
 
 export type AvatarSize = "sm" | "md" | "lg" | "xl";
@@ -27,6 +30,10 @@ function getInitials(name?: string | null): string {
 }
 
 export function Avatar({ src, name, size = "md", className }: AvatarProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const normalizedSrc = src?.trim() || null;
+  const showImage = Boolean(normalizedSrc && failedSrc !== normalizedSrc);
+
   return (
     <span
       className={cn(
@@ -35,13 +42,15 @@ export function Avatar({ src, name, size = "md", className }: AvatarProps) {
         className
       )}
     >
-      {src ? (
+      {showImage && normalizedSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={src}
+          src={normalizedSrc}
           alt={name ? `Ảnh đại diện ${name}` : "Ảnh đại diện"}
+          referrerPolicy="no-referrer"
           loading="lazy"
           decoding="async"
+          onError={() => setFailedSrc(normalizedSrc)}
           className="size-full object-cover"
         />
       ) : (

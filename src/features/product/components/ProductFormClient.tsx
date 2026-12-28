@@ -86,6 +86,7 @@ function ProductCreateForm({ categories }: ProductCreateFormProps) {
   const [images, setImages] = useState<UploadImageItem[]>([]);
   const [imageError, setImageError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [needsEmailVerify, setNeedsEmailVerify] = useState(false);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
 
   const {
@@ -111,6 +112,7 @@ function ProductCreateForm({ categories }: ProductCreateFormProps) {
 
   const onSubmit = async (values: ProductFormValues) => {
     setSubmitError(null);
+    setNeedsEmailVerify(false);
     setImageError(null);
 
     const files = images
@@ -142,6 +144,13 @@ function ProductCreateForm({ categories }: ProductCreateFormProps) {
     } catch (err) {
       setUploadPercent(null);
       if (err instanceof ApiError) {
+        if (err.code === "EMAIL_NOT_VERIFIED") {
+          setNeedsEmailVerify(true);
+          setSubmitError(
+            "Vui lòng xác minh email trước khi đăng bán sản phẩm mới."
+          );
+          return;
+        }
         if (err.fieldErrors) {
           for (const [field, msg] of Object.entries(err.fieldErrors)) {
             if (
@@ -179,10 +188,20 @@ function ProductCreateForm({ categories }: ProductCreateFormProps) {
           {submitError && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-4 py-3 text-small text-danger"
+              className="flex flex-col gap-2 rounded-lg border border-danger-border bg-danger-bg px-4 py-3 text-small text-danger"
             >
-              <AlertCircleIcon className="mt-0.5 size-4.5 shrink-0" />
-              <span>{submitError}</span>
+              <div className="flex items-start gap-2.5">
+                <AlertCircleIcon className="mt-0.5 size-4.5 shrink-0" />
+                <span>{submitError}</span>
+              </div>
+              {needsEmailVerify && (
+                <Link
+                  href="/verify-email?redirect=/me/products/new"
+                  className="inline-flex h-8 w-fit items-center rounded-md border border-danger-border bg-surface px-3 text-caption font-semibold text-danger hover:bg-surface-subtle transition-colors"
+                >
+                  Xác minh email ngay
+                </Link>
+              )}
             </div>
           )}
 
@@ -304,6 +323,7 @@ function ProductEditForm({ product, categories, onRefresh }: ProductEditFormProp
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [needsEmailVerify, setNeedsEmailVerify] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [deleteImageTarget, setDeleteImageTarget] = useState<ProductImage | null>(null);
@@ -331,6 +351,7 @@ function ProductEditForm({ product, categories, onRefresh }: ProductEditFormProp
 
   const onSubmitInfo = async (values: ProductFormValues) => {
     setSubmitError(null);
+    setNeedsEmailVerify(false);
     try {
       await updateMutation.mutateAsync({
         id: product.id,
@@ -339,6 +360,13 @@ function ProductEditForm({ product, categories, onRefresh }: ProductEditFormProp
       toast.success("Đã lưu thay đổi thông tin sản phẩm.", "Cập nhật thành công");
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.code === "EMAIL_NOT_VERIFIED") {
+          setNeedsEmailVerify(true);
+          setSubmitError(
+            "Vui lòng xác minh email trước khi đăng bán sản phẩm mới."
+          );
+          return;
+        }
         if (err.fieldErrors) {
           for (const [field, msg] of Object.entries(err.fieldErrors)) {
             if (
@@ -491,10 +519,20 @@ function ProductEditForm({ product, categories, onRefresh }: ProductEditFormProp
             {submitError && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-4 py-3 text-small text-danger"
+                className="flex flex-col gap-2 rounded-lg border border-danger-border bg-danger-bg px-4 py-3 text-small text-danger"
               >
-                <AlertCircleIcon className="mt-0.5 size-4.5 shrink-0" />
-                <span>{submitError}</span>
+                <div className="flex items-start gap-2.5">
+                  <AlertCircleIcon className="mt-0.5 size-4.5 shrink-0" />
+                  <span>{submitError}</span>
+                </div>
+                {needsEmailVerify && (
+                  <Link
+                    href={`/verify-email?redirect=${encodeURIComponent(`/me/products/${product.id}/edit`)}`}
+                    className="inline-flex h-8 w-fit items-center rounded-md border border-danger-border bg-surface px-3 text-caption font-semibold text-danger hover:bg-surface-subtle transition-colors"
+                  >
+                    Xác minh email ngay
+                  </Link>
+                )}
               </div>
             )}
 

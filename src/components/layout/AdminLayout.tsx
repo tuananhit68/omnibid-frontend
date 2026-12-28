@@ -9,6 +9,7 @@ import { useLogout } from "@/features/auth/hooks";
 import { Logo } from "./Logo";
 import { SkipLink } from "./SkipLink";
 import { MockModeBanner } from "./MockModeBanner";
+import { EmailVerificationBanner } from "./EmailVerificationBanner";
 import { Avatar } from "../ui/Avatar";
 import { useDialogFocusTrap } from "../ui/useDialogFocusTrap";
 import {
@@ -120,6 +121,7 @@ function AdminLayoutInner({ children, pendingReports = 0 }: AdminLayoutProps) {
       <SkipLink />
       <header className="sticky top-0 z-30 border-b border-border-brand bg-surface">
         <MockModeBanner />
+        <EmailVerificationBanner />
         <div className="flex h-14 md:h-16 items-center justify-between gap-3 px-4 md:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -183,7 +185,7 @@ function AdminLayoutInner({ children, pendingReports = 0 }: AdminLayoutProps) {
                       Đăng xuất
                     </span>
                     <span className="text-caption text-text-tertiary">
-                      Đăng xuất khỏi mọi thiết bị
+                      Đăng xuất khỏi thiết bị này
                     </span>
                   </button>
                 </div>

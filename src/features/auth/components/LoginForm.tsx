@@ -22,7 +22,8 @@ import {
 } from "@/components/icons";
 import { UserRole } from "@/types/enums";
 import { loginSchema, type LoginFormValues } from "../schemas";
-import { useLogin } from "../hooks";
+import { useGoogleLogin, useLogin } from "../hooks";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 interface NoticeBanner {
   tone: "success" | "warning" | "danger" | "info";
@@ -31,12 +32,21 @@ interface NoticeBanner {
 
 function resolveQueryNotice(
   registered: string | null,
+  passwordReset: string | null,
   reason: string | null
 ): NoticeBanner | null {
   if (registered === "1") {
     return {
       tone: "success",
-      message: "Đăng ký tài khoản thành công. Vui lòng đăng nhập để tiếp tục.",
+      message:
+        "Đăng ký thành công. Sau khi đăng nhập, hãy kiểm tra hộp thư để nhập mã xác minh 6 số.",
+    };
+  }
+  if (passwordReset === "1") {
+    return {
+      tone: "success",
+      message:
+        "Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.",
     };
   }
   switch (reason) {
@@ -100,14 +110,21 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const toast = useToast();
   const loginMutation = useLogin();
+  const googleLoginMutation = useGoogleLogin();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [oauthConflictUnverified, setOauthConflictUnverified] = useState(false);
 
   const redirectParam = searchParams.get("redirect");
   const prefilledEmail = searchParams.get("email") ?? "";
   const registeredParam = searchParams.get("registered");
+  const passwordResetParam = searchParams.get("password-reset");
   const reasonParam = searchParams.get("reason");
 
-  const notice = resolveQueryNotice(registeredParam, reasonParam);
+  const notice = resolveQueryNotice(
+    registeredParam,
+    passwordResetParam,
+    reasonParam
+  );
 
   const {
     register,
@@ -125,6 +142,7 @@ export function LoginForm() {
 
   const onSubmit = (values: LoginFormValues) => {
     setServerError(null);
+    setOauthConflictUnverified(false);
 
     loginMutation.mutate(
       {
@@ -133,8 +151,18 @@ export function LoginForm() {
       },
       {
         onSuccess: (auth) => {
-          toast.success("Đăng nhập thành công.");
           const target = resolvePostLoginTarget(redirectParam, auth.role);
+          if (auth.user.emailVerified === false) {
+            toast.info("Vui lòng nhập mã xác minh 6 chữ số đã gửi tới email của bạn.");
+            const verifyUrl =
+              target !== "/"
+                ? `/verify-email?redirect=${encodeURIComponent(target)}`
+                : "/verify-email";
+            router.push(verifyUrl);
+            router.refresh();
+            return;
+          }
+          toast.success("Đăng nhập thành công.");
           router.push(target);
           router.refresh();
         },
@@ -189,6 +217,49 @@ export function LoginForm() {
     );
   };
 
+  const handleGoogleCredential = (idToken: string) => {
+    setServerError(null);
+    setOauthConflictUnverified(false);
+
+    googleLoginMutation.mutate(
+      { idToken },
+      {
+        onSuccess: (auth) => {
+          const target = resolvePostLoginTarget(redirectParam, auth.role);
+          if (auth.user.emailVerified === false) {
+            toast.info("Vui lòng nhập mã xác minh 6 chữ số đã gửi tới email của bạn.");
+            const verifyUrl =
+              target !== "/"
+                ? `/verify-email?redirect=${encodeURIComponent(target)}`
+                : "/verify-email";
+            router.push(verifyUrl);
+            router.refresh();
+            return;
+          }
+          toast.success("Đăng nhập bằng Google thành công.");
+          router.push(target);
+          router.refresh();
+        },
+        onError: (err) => {
+          if (err instanceof ApiError) {
+            if (err.code === "ACCOUNT_BANNED") {
+              setServerError(getErrorMessage("ACCOUNT_BANNED"));
+              return;
+            }
+            if (err.code === "OAUTH_EMAIL_CONFLICT_UNVERIFIED") {
+              setOauthConflictUnverified(true);
+              setServerError(getErrorMessage("OAUTH_EMAIL_CONFLICT_UNVERIFIED"));
+              return;
+            }
+            setServerError(err.message);
+            return;
+          }
+          setServerError(getErrorMessage("INTERNAL_ERROR"));
+        },
+      }
+    );
+  };
+
   const registerHref = redirectParam
     ? `/register?redirect=${encodeURIComponent(redirectParam)}`
     : "/register";
@@ -218,7 +289,21 @@ export function LoginForm() {
           className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg p-3.5 text-small text-danger"
         >
           <AlertCircleIcon className="size-5 shrink-0 mt-0.5" />
-          <span>{serverError}</span>
+          <div className="space-y-1.5">
+            <p>{serverError}</p>
+            {oauthConflictUnverified && (
+              <p className="text-caption">
+                Nếu bạn quên mật khẩu cũ, hãy{" "}
+                <Link
+                  href="/forgot-password"
+                  className="font-semibold underline hover:text-danger-strong"
+                >
+                  đặt lại mật khẩu tại đây
+                </Link>
+                .
+              </p>
+            )}
+          </div>
         </div>
       )}
 
@@ -234,15 +319,23 @@ export function LoginForm() {
           {...register("email")}
         />
 
-        <PasswordInput
-          label="Mật khẩu"
-          required
-          autoComplete="current-password"
-          placeholder="Nhập mật khẩu của bạn"
-          leftIcon={<LockIcon />}
-          error={errors.password?.message}
-          {...register("password")}
-        />
+        <div className="relative">
+          <Link
+            href="/forgot-password"
+            className="absolute right-0 top-0 text-caption font-semibold text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-sm"
+          >
+            Quên mật khẩu?
+          </Link>
+          <PasswordInput
+            label="Mật khẩu"
+            required
+            autoComplete="current-password"
+            placeholder="Nhập mật khẩu của bạn"
+            leftIcon={<LockIcon />}
+            error={errors.password?.message}
+            {...register("password")}
+          />
+        </div>
       </div>
 
       <Button
@@ -250,11 +343,19 @@ export function LoginForm() {
         variant="primary"
         size="lg"
         loading={loginMutation.isPending}
+        disabled={loginMutation.isPending || googleLoginMutation.isPending}
         rightIcon={<ArrowRightIcon className="size-4" />}
         className="w-full"
       >
         Đăng nhập
       </Button>
+
+      <GoogleSignInButton
+        onCredential={handleGoogleCredential}
+        onError={(msg) => setServerError(msg)}
+        loading={googleLoginMutation.isPending}
+        disabled={loginMutation.isPending}
+      />
 
       <p className="pt-1 text-center text-small text-text-secondary">
         Chưa có tài khoản?{" "}
@@ -264,6 +365,18 @@ export function LoginForm() {
         >
           Tạo tài khoản
         </Link>
+      </p>
+
+      <p className="text-center text-caption text-text-tertiary">
+        Khi tiếp tục, bạn đồng ý với{" "}
+        <Link href="/terms" className="text-text-secondary underline hover:text-primary-600">
+          Điều khoản sử dụng
+        </Link>{" "}
+        và{" "}
+        <Link href="/privacy" className="text-text-secondary underline hover:text-primary-600">
+          Chính sách bảo mật
+        </Link>{" "}
+        của OmniBid.
       </p>
     </form>
   );

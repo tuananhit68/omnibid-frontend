@@ -33,13 +33,27 @@ const isBrowser = () => typeof window !== "undefined";
 function isLoginEndpoint(url?: string): boolean {
   if (!url) return false;
   const path = url.split("?")[0];
-  return path === "/auth/login" || path.endsWith("/auth/login");
+  return (
+    path === "/auth/login" ||
+    path.endsWith("/auth/login") ||
+    path === "/auth/google" ||
+    path.endsWith("/auth/google") ||
+    path === "/auth/forgot-password" ||
+    path.endsWith("/auth/forgot-password") ||
+    path === "/auth/reset-password" ||
+    path.endsWith("/auth/reset-password")
+  );
 }
 
 function isLogoutEndpoint(url?: string): boolean {
   if (!url) return false;
   const path = url.split("?")[0];
-  return path === "/auth/logout" || path.endsWith("/auth/logout");
+  return (
+    path === "/auth/logout" ||
+    path.endsWith("/auth/logout") ||
+    path === "/auth/logout-all" ||
+    path.endsWith("/auth/logout-all")
+  );
 }
 
 function isRefreshEndpoint(url?: string): boolean {
@@ -247,7 +261,9 @@ apiClient.interceptors.response.use(
               ? "PAYLOAD_TOO_LARGE"
               : status === 429
                 ? "TOO_MANY_REQUESTS"
-                : "INTERNAL_ERROR";
+                : status === 503
+                  ? "SERVICE_UNAVAILABLE"
+                  : "INTERNAL_ERROR";
 
     const details = data?.error?.details;
     const fieldErrors =
@@ -300,8 +316,13 @@ apiClient.interceptors.response.use(
       }
     }
 
+    const isPasswordLogin =
+      Boolean(url) &&
+      (url!.split("?")[0] === "/auth/login" ||
+        url!.split("?")[0].endsWith("/auth/login"));
+
     const message =
-      status === 401 && isLoginEndpoint(url)
+      status === 401 && isPasswordLogin
         ? "Email hoặc mật khẩu không đúng"
         : getErrorMessage(code, data?.error?.message);
 

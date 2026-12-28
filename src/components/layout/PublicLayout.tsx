@@ -20,6 +20,7 @@ import {
 import { Logo } from "./Logo";
 import { SkipLink } from "./SkipLink";
 import { MockModeBanner } from "./MockModeBanner";
+import { EmailVerificationBanner } from "./EmailVerificationBanner";
 import { Avatar } from "../ui/Avatar";
 import { getButtonClassName } from "../ui/Button";
 import {
@@ -90,6 +91,7 @@ export function PublicHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-border-brand bg-surface">
       <MockModeBanner />
+      <EmailVerificationBanner />
       <div className="mx-auto flex h-14 md:h-16 max-w-page items-center justify-between gap-3 px-4 md:px-6 lg:px-8">
         <div className="flex items-center gap-6">
           <Logo />
@@ -203,7 +205,7 @@ export function PublicHeader() {
                         Đăng xuất
                       </span>
                       <span className="text-caption text-text-tertiary">
-                        Đăng xuất khỏi mọi thiết bị
+                        Đăng xuất khỏi thiết bị này
                       </span>
                     </button>
                   </div>
@@ -290,7 +292,7 @@ export function PublicHeader() {
                         Đăng xuất
                       </span>
                       <span className="text-caption text-text-tertiary">
-                        Đăng xuất khỏi mọi thiết bị
+                        Đăng xuất khỏi thiết bị này
                       </span>
                     </button>
                   </div>
@@ -400,7 +402,7 @@ export function PublicHeader() {
                   onClick={handleLogout}
                   className="flex min-h-11 items-center rounded-md px-3 py-2 text-left text-body font-medium text-danger hover:bg-danger-bg"
                 >
-                  Đăng xuất (mọi thiết bị)
+                  Đăng xuất
                 </button>
               </div>
             ) : (
@@ -453,7 +455,7 @@ export function PublicHeader() {
                   onClick={handleLogout}
                   className="flex min-h-11 items-center rounded-md px-3 py-2 text-left text-body font-medium text-danger hover:bg-danger-bg"
                 >
-                  Đăng xuất (mọi thiết bị)
+                  Đăng xuất
                 </button>
               </div>
             )}
@@ -468,12 +470,31 @@ export function PublicFooter() {
   return (
     <footer className="mt-auto border-t border-border-brand bg-surface">
       <div className="mx-auto flex max-w-page flex-col items-start justify-between gap-4 px-4 py-6 sm:flex-row sm:items-center md:px-6 lg:px-8">
-        <span className="text-caption text-text-tertiary">
-          © 2026 OmniBid
-        </span>
-        <span className="text-caption text-text-tertiary">
-          Sàn đấu giá trực tuyến minh bạch
-        </span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="text-caption text-text-tertiary">
+            © 2026 OmniBid
+          </span>
+          <span className="text-caption text-text-tertiary">
+            Sàn đấu giá trực tuyến minh bạch
+          </span>
+        </div>
+        <nav
+          aria-label="Liên kết pháp lý"
+          className="flex flex-wrap items-center gap-4 text-caption"
+        >
+          <Link
+            href="/terms"
+            className="text-text-secondary hover:text-primary-600 hover:underline"
+          >
+            Điều khoản sử dụng
+          </Link>
+          <Link
+            href="/privacy"
+            className="text-text-secondary hover:text-primary-600 hover:underline"
+          >
+            Chính sách bảo mật
+          </Link>
+        </nav>
       </div>
     </footer>
   );

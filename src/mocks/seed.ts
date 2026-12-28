@@ -23,6 +23,8 @@ export interface MockUser {
   role: UserRole;
   status: UserStatus;
   avatarUrl: string | null;
+  emailVerified?: boolean;
+  hasPassword?: boolean;
   tokenVersion: number;
   createdAt: string;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -72,6 +73,7 @@ export function AuctionScheduleForm({
     defaultValues.reservePrice !== null && defaultValues.reservePrice > 0
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [needsEmailVerify, setNeedsEmailVerify] = useState(false);
 
   const {
     control,
@@ -96,6 +98,7 @@ export function AuctionScheduleForm({
 
   const onSubmit = async (values: AuctionFormValues) => {
     setSubmitError(null);
+    setNeedsEmailVerify(false);
     try {
       await onSubmitValues({
         startPrice: values.startPrice,
@@ -107,6 +110,13 @@ export function AuctionScheduleForm({
       });
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.code === "EMAIL_NOT_VERIFIED") {
+          setNeedsEmailVerify(true);
+          setSubmitError(
+            "Vui lòng xác minh email trước khi tạo phiên đấu giá."
+          );
+          return;
+        }
         if (err.fieldErrors) {
           for (const [field, msg] of Object.entries(err.fieldErrors)) {
             if (
@@ -139,10 +149,20 @@ export function AuctionScheduleForm({
           {submitError && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-4 py-3 text-small text-danger"
+              className="flex flex-col gap-2 rounded-lg border border-danger-border bg-danger-bg px-4 py-3 text-small text-danger"
             >
-              <AlertCircleIcon className="mt-0.5 size-4.5 shrink-0" />
-              <span>{submitError}</span>
+              <div className="flex items-start gap-2.5">
+                <AlertCircleIcon className="mt-0.5 size-4.5 shrink-0" />
+                <span>{submitError}</span>
+              </div>
+              {needsEmailVerify && (
+                <Link
+                  href="/verify-email?redirect=/me/auctions"
+                  className="inline-flex h-8 w-fit items-center rounded-md border border-danger-border bg-surface px-3 text-caption font-semibold text-danger hover:bg-surface-subtle transition-colors"
+                >
+                  Xác minh email ngay
+                </Link>
+              )}
             </div>
           )}
 

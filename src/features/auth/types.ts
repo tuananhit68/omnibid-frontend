@@ -13,3 +13,21 @@ export interface LoginRequest {
   email: string;
   password: string;
 }
+
+export interface GoogleLoginRequest {
+  idToken: string;
+}
+
+export interface VerifyEmailRequest {
+  code: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  code: string;
+  newPassword: string;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ApiError } from "@/lib/api";
@@ -229,15 +230,32 @@ export function ProfileInfoCard({ profile }: ProfileInfoCardProps) {
             {...register("fullName")}
           />
 
-          <Input
-            label="Email"
-            type="email"
-            value={profile.email}
-            readOnly
-            disabled
-            leftIcon={<MailIcon />}
-            hint="Email dùng để đăng nhập và không thể thay đổi"
-          />
+          <div className="space-y-1.5">
+            <Input
+              label="Email"
+              type="email"
+              value={profile.email}
+              readOnly
+              disabled
+              leftIcon={<MailIcon />}
+              hint="Email dùng để đăng nhập và không thể thay đổi"
+            />
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {profile.emailVerified === false ? (
+                <>
+                  <StatusBadge label="Chưa xác minh" tone="warning" />
+                  <Link
+                    href="/verify-email?redirect=/me/profile"
+                    className="text-caption font-semibold text-primary-600 hover:underline"
+                  >
+                    Xác minh ngay
+                  </Link>
+                </>
+              ) : (
+                <StatusBadge label="Đã xác minh" tone="success" />
+              )}
+            </div>
+          </div>
 
           <Input
             label="Số điện thoại"

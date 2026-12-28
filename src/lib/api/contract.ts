@@ -106,6 +106,8 @@ export const UserSummarySchema = z.object({
   role: UserRoleSchema,
   status: UserStatusSchema,
   avatarUrl: z.string().nullable(),
+  emailVerified: z.boolean().optional(),
+  hasPassword: z.boolean().optional(),
 });
 export type UserSummary = z.infer<typeof UserSummarySchema>;
 
@@ -533,11 +535,18 @@ const ENDPOINT_SCHEMA_RULES: EndpointSchemaRule[] = [
   // Auth & Users
   { method: "POST", pattern: /^\/auth\/register$/, schema: UserProfileSchema },
   { method: "POST", pattern: /^\/auth\/login$/, schema: LoginResponseSchema },
+  { method: "POST", pattern: /^\/auth\/google$/, schema: LoginResponseSchema },
   { method: "POST", pattern: /^\/auth\/refresh$/, schema: LoginResponseSchema },
   { method: "POST", pattern: /^\/auth\/logout$/, schema: MessageResponseSchema },
+  { method: "POST", pattern: /^\/auth\/logout-all$/, schema: MessageResponseSchema },
+  { method: "POST", pattern: /^\/auth\/verify-email$/, schema: UserProfileSchema },
+  { method: "POST", pattern: /^\/auth\/verify-email\/resend$/, schema: MessageResponseSchema },
+  { method: "POST", pattern: /^\/auth\/forgot-password$/, schema: MessageResponseSchema },
+  { method: "POST", pattern: /^\/auth\/reset-password$/, schema: MessageResponseSchema },
   { method: "GET", pattern: /^\/users\/me$/, schema: UserProfileSchema },
   { method: "PATCH", pattern: /^\/users\/me$/, schema: UserProfileSchema },
   { method: "PATCH", pattern: /^\/users\/me\/password$/, schema: MessageResponseSchema },
+  { method: "POST", pattern: /^\/users\/me\/set-password$/, schema: MessageResponseSchema },
   { method: "POST", pattern: /^\/users\/me\/avatar$/, schema: AvatarResponseSchema },
   // Categories & Products
   { method: "GET", pattern: /^\/categories$/, schema: createPageSchema(CategorySchema) },

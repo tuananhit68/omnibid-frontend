@@ -46,6 +46,21 @@ export const changePasswordSchema = z
 
 export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
 
+export const setPasswordSchema = z
+  .object({
+    newPassword: z
+      .string()
+      .min(8, PASSWORD_POLICY_MESSAGE)
+      .regex(PASSWORD_REGEX, PASSWORD_POLICY_MESSAGE),
+    confirmPassword: z.string().min(1, "Vui lòng nhập lại mật khẩu mới"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Mật khẩu nhập lại không khớp",
+    path: ["confirmPassword"],
+  });
+
+export type SetPasswordFormValues = z.infer<typeof setPasswordSchema>;
+
 export const ALLOWED_AVATAR_TYPES = [
   "image/jpeg",
   "image/png",

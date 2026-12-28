@@ -17,3 +17,8 @@ export interface ChangePasswordRequest {
   newPassword: string;
   confirmPassword: string;
 }
+
+export interface SetPasswordRequest {
+  newPassword: string;
+  confirmPassword: string;
+}

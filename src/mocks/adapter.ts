@@ -3,15 +3,22 @@ import { mockNowMs } from "./db";
 import { MockHttpError, mockError } from "./errors";
 import { ensureMockSchedulerStarted, tickMockScheduler } from "./scheduler";
 import {
+  handleForgotPassword,
+  handleGoogleLogin,
   handleLogin,
   handleLogout,
+  handleLogoutAll,
   handleRefresh,
   handleRegister,
+  handleResendVerifyEmail,
+  handleResetPassword,
+  handleVerifyEmail,
 } from "./handlers/auth";
 import {
   handleGetMe,
   handlePatchMe,
   handlePatchPassword,
+  handleSetPassword,
   handleUploadAvatar,
 } from "./handlers/users";
 import { handleGetCategories } from "./handlers/categories";
@@ -158,11 +165,38 @@ async function routeMockRequest(
   if (method === "POST" && path === "/auth/login") {
     return { status: 200, data: handleLogin(parseJsonBody(config.data)) };
   }
+  if (method === "POST" && path === "/auth/google") {
+    return { status: 200, data: handleGoogleLogin(parseJsonBody(config.data)) };
+  }
   if (method === "POST" && path === "/auth/refresh") {
     return { status: 200, data: handleRefresh() };
   }
   if (method === "POST" && path === "/auth/logout") {
     return { status: 200, data: handleLogout(authHeader) };
+  }
+  if (method === "POST" && path === "/auth/logout-all") {
+    return { status: 200, data: handleLogoutAll(authHeader) };
+  }
+  if (method === "POST" && path === "/auth/verify-email") {
+    return {
+      status: 200,
+      data: handleVerifyEmail(authHeader, parseJsonBody(config.data)),
+    };
+  }
+  if (method === "POST" && path === "/auth/verify-email/resend") {
+    return { status: 200, data: handleResendVerifyEmail(authHeader) };
+  }
+  if (method === "POST" && path === "/auth/forgot-password") {
+    return {
+      status: 200,
+      data: handleForgotPassword(parseJsonBody(config.data)),
+    };
+  }
+  if (method === "POST" && path === "/auth/reset-password") {
+    return {
+      status: 200,
+      data: handleResetPassword(parseJsonBody(config.data)),
+    };
   }
   if (method === "GET" && path === "/users/me") {
     return { status: 200, data: handleGetMe(authHeader) };
@@ -174,6 +208,12 @@ async function routeMockRequest(
     return {
       status: 200,
       data: handlePatchPassword(authHeader, parseJsonBody(config.data)),
+    };
+  }
+  if (method === "POST" && path === "/users/me/set-password") {
+    return {
+      status: 200,
+      data: handleSetPassword(authHeader, parseJsonBody(config.data)),
     };
   }
   if (method === "POST" && path === "/users/me/avatar") {

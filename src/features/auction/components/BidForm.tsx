@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { ApiError } from "@/lib/api/types";
 import { formatMoney } from "@/lib/format";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { AlertCircleIcon } from "@/components/icons";
 import { usePlaceBid } from "../hooks";
 
 export interface BidFormProps {
@@ -26,6 +28,7 @@ export function BidForm({
   const [amount, setAmount] = useState<number>(minNextBid);
   const [syncedMinNextBid, setSyncedMinNextBid] = useState<number>(minNextBid);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [needsEmailVerify, setNeedsEmailVerify] = useState(false);
 
   if (minNextBid !== syncedMinNextBid) {
     setSyncedMinNextBid(minNextBid);
@@ -40,6 +43,7 @@ export function BidForm({
     e.preventDefault();
     if (isDisabled) return;
     setErrorMsg(null);
+    setNeedsEmailVerify(false);
 
     if (!amount || !Number.isInteger(amount) || amount < minNextBid) {
       setErrorMsg(`Mức giá tối thiểu là ${formatMoney(minNextBid)}.`);
@@ -56,6 +60,13 @@ export function BidForm({
         },
         onError: (err) => {
           if (err instanceof ApiError) {
+            if (err.code === "EMAIL_NOT_VERIFIED") {
+              setNeedsEmailVerify(true);
+              setErrorMsg(
+                "Vui lòng xác minh email trước khi đặt giá cho phiên đấu giá này."
+              );
+              return;
+            }
             if (
               err.code === "BID_TOO_LOW" &&
               typeof err.details?.minNextBid === "number"
@@ -83,15 +94,34 @@ export function BidForm({
       className="space-y-3 border-t border-border-subtle pt-4"
       noValidate
     >
+      {needsEmailVerify && errorMsg && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-lg border border-warning-border bg-warning-bg p-3 text-small text-warning-strong"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircleIcon className="mt-0.5 size-4.5 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <Link
+            href={`/verify-email?redirect=${encodeURIComponent(`/auctions/${auctionId}`)}`}
+            className="inline-flex h-8 w-fit items-center rounded-md border border-warning-border bg-surface px-3 text-caption font-semibold text-warning-strong hover:bg-surface-subtle transition-colors"
+          >
+            Xác minh email ngay
+          </Link>
+        </div>
+      )}
+
       <MoneyInput
         label={`Tối thiểu ${formatMoney(minNextBid)}`}
         value={amount}
         onChange={(val) => {
           setAmount(val);
           if (errorMsg) setErrorMsg(null);
+          if (needsEmailVerify) setNeedsEmailVerify(false);
         }}
         disabled={isDisabled}
-        error={errorMsg ?? undefined}
+        error={needsEmailVerify ? undefined : errorMsg ?? undefined}
       />
 
       <div className="flex flex-wrap gap-2">

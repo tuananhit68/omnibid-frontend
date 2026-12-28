@@ -2,7 +2,7 @@ import type { AvatarResponse, MessageResponse, UserProfile } from "@/lib/api/con
 import { requireMockAuth } from "../auth";
 import { persistMockDb } from "../db";
 import { mockError } from "../errors";
-import { toUserProfile } from "./auth";
+import { clearMockRefreshState, toUserProfile } from "./auth";
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -114,10 +114,47 @@ export function handlePatchPassword(
   }
 
   user.password = newPassword;
+  user.hasPassword = true;
   user.tokenVersion += 1;
   persistMockDb();
 
   return { message: "Đổi mật khẩu thành công, vui lòng đăng nhập lại" };
+}
+
+export function handleSetPassword(
+  authHeader: string | undefined,
+  body: Record<string, unknown>
+): MessageResponse {
+  const user = requireMockAuth(authHeader);
+  if (user.hasPassword !== false) {
+    throw mockError("PASSWORD_ALREADY_SET");
+  }
+
+  const newPassword = String(body.newPassword ?? "");
+  const confirmPassword = String(body.confirmPassword ?? "");
+
+  const fields: Record<string, string> = {};
+  if (!PASSWORD_REGEX.test(newPassword)) {
+    fields.newPassword =
+      "Mật khẩu tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và chữ số";
+  }
+  if (newPassword !== confirmPassword) {
+    fields.confirmPassword = "Xác nhận mật khẩu không khớp";
+  }
+
+  if (Object.keys(fields).length > 0) {
+    throw mockError("VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ", {
+      fields,
+    });
+  }
+
+  user.password = newPassword;
+  user.hasPassword = true;
+  user.tokenVersion += 1;
+  clearMockRefreshState();
+  persistMockDb();
+
+  return { message: "Đặt mật khẩu thành công, vui lòng đăng nhập lại" };
 }
 
 export async function handleUploadAvatar(

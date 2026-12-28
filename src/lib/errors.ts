@@ -28,6 +28,16 @@ export const ERROR_CODES = [
   "INTERNAL_ERROR",
   "IMAGE_UPLOAD_FAILED",
   "NETWORK_ERROR",
+  "EMAIL_NOT_VERIFIED",
+  "OAUTH_EMAIL_CONFLICT_UNVERIFIED",
+  "INVALID_OTP",
+  "OTP_EXPIRED",
+  "OTP_MAX_ATTEMPTS",
+  "INVALID_GOOGLE_TOKEN",
+  "EMAIL_ALREADY_VERIFIED",
+  "PASSWORD_ALREADY_SET",
+  "INVALID_OR_EXPIRED_OTP",
+  "SERVICE_UNAVAILABLE",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -58,6 +68,20 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   INTERNAL_ERROR: "Lỗi hệ thống. Vui lòng thử lại sau ít phút.",
   IMAGE_UPLOAD_FAILED: "Tải ảnh lên thất bại. Vui lòng thử lại.",
   NETWORK_ERROR: "Không kết nối được máy chủ. Kiểm tra mạng và thử lại.",
+  EMAIL_NOT_VERIFIED: "Vui lòng xác minh email trước khi thực hiện thao tác này.",
+  OAUTH_EMAIL_CONFLICT_UNVERIFIED:
+    "Email này đã được đăng ký bằng mật khẩu nhưng chưa xác minh. Vui lòng đăng nhập bằng mật khẩu để xác minh email trước, hoặc đặt lại mật khẩu.",
+  INVALID_OTP: "Mã xác minh không đúng hoặc đã hết hạn.",
+  OTP_EXPIRED: "Mã xác minh đã hết hạn. Vui lòng yêu cầu gửi lại mã mới.",
+  OTP_MAX_ATTEMPTS:
+    "Bạn đã nhập sai mã quá số lần cho phép. Vui lòng yêu cầu gửi lại mã mới.",
+  INVALID_GOOGLE_TOKEN: "Không thể xác thực tài khoản Google. Vui lòng thử lại.",
+  EMAIL_ALREADY_VERIFIED: "Email tài khoản của bạn đã được xác minh.",
+  PASSWORD_ALREADY_SET:
+    "Tài khoản đã có mật khẩu. Vui lòng sử dụng chức năng Đổi mật khẩu.",
+  INVALID_OR_EXPIRED_OTP: "Mã xác minh không đúng hoặc đã hết hạn.",
+  SERVICE_UNAVAILABLE:
+    "Dịch vụ tạm thời chưa sẵn sàng. Vui lòng thử lại sau hoặc đăng nhập bằng email và mật khẩu.",
 };
 
 export function isErrorCode(value: unknown): value is ErrorCode {

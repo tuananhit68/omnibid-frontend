@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useMe } from "../hooks";
 import { ProfileInfoCard } from "./ProfileInfoCard";
 import { ChangePasswordCard } from "./ChangePasswordCard";
+import { SetPasswordCard } from "./SetPasswordCard";
+import { SessionSecurityCard } from "./SessionSecurityCard";
 
 export function ProfileSkeleton() {
   return (
@@ -42,6 +44,16 @@ export function ProfileSkeleton() {
           <Skeleton className="h-11 w-full rounded-md" />
           <Skeleton className="h-11 w-full rounded-md" />
           <Skeleton className="h-11 w-full rounded-md" />
+        </div>
+      </Card>
+
+      <Card>
+        <div className="space-y-3">
+          <Skeleton className="h-5 w-44" />
+          <Skeleton className="h-4 w-full max-w-lg" />
+          <div className="flex justify-end pt-1">
+            <Skeleton className="h-10 w-52 rounded-md" />
+          </div>
         </div>
       </Card>
     </div>
@@ -84,7 +96,12 @@ export function ProfilePageClient() {
       </div>
 
       <ProfileInfoCard profile={profile} />
-      <ChangePasswordCard />
+      {profile.hasPassword === false ? (
+        <SetPasswordCard />
+      ) : (
+        <ChangePasswordCard />
+      )}
+      <SessionSecurityCard />
     </div>
   );
 }

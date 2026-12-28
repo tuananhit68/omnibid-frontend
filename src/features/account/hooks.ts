@@ -4,8 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { clearSession, updateSessionUser } from "@/lib/auth/session";
 import { resetWsClient } from "@/lib/ws";
-import { changePassword, getMe, updateMe, uploadAvatar } from "./api";
-import type { ChangePasswordRequest, UpdateProfileRequest } from "./types";
+import { changePassword, getMe, setPassword, updateMe, uploadAvatar } from "./api";
+import type {
+  ChangePasswordRequest,
+  SetPasswordRequest,
+  UpdateProfileRequest,
+} from "./types";
 
 export const accountKeys = {
   all: ["account"] as const,
@@ -56,6 +60,20 @@ export function useChangePassword() {
   const router = useRouter();
   return useMutation({
     mutationFn: (body: ChangePasswordRequest) => changePassword(body),
+    onSuccess: () => {
+      clearSession();
+      queryClient.clear();
+      resetWsClient();
+      router.push("/login?reason=password-changed");
+    },
+  });
+}
+
+export function useSetPassword() {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  return useMutation({
+    mutationFn: (body: SetPasswordRequest) => setPassword(body),
     onSuccess: () => {
       clearSession();
       queryClient.clear();

@@ -2,6 +2,7 @@ export * from "./Button";
 export * from "./IconButton";
 export * from "./Input";
 export * from "./PasswordInput";
+export * from "./OtpCodeInput";
 export * from "./MoneyInput";
 export * from "./DateTimeInput";
 export * from "./Textarea";

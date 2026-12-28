@@ -50,6 +50,39 @@ export const registerSchema = z
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 
+export const OTP_REGEX = /^\d{6}$/;
+
+export const forgotPasswordEmailSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Vui lòng nhập địa chỉ email")
+    .email("Địa chỉ email không hợp lệ"),
+});
+
+export type ForgotPasswordEmailValues = z.infer<
+  typeof forgotPasswordEmailSchema
+>;
+
+export const resetPasswordSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .regex(OTP_REGEX, "Vui lòng nhập đủ 6 chữ số mã xác minh"),
+    newPassword: z
+      .string()
+      .min(8, PASSWORD_POLICY_MESSAGE)
+      .regex(PASSWORD_REGEX, PASSWORD_POLICY_MESSAGE),
+    confirmPassword: z.string().min(1, "Vui lòng nhập lại mật khẩu mới"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Mật khẩu nhập lại không khớp",
+    path: ["confirmPassword"],
+  });
+
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+
 export interface PasswordStrength {
   score: 0 | 1 | 2 | 3 | 4;
   label: string;
