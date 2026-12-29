@@ -3,6 +3,8 @@
 import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { RefreshCw } from "lucide-react";
+import { useSession } from "@/lib/auth/session";
 import { Button, getButtonClassName } from "@/components/ui/Button";
 import {
   CategoryIcon,
@@ -26,7 +28,11 @@ import {
   getHomepageCategories,
 } from "@/lib/category";
 import { AuctionStatus } from "@/types/enums";
-import { useAuctions, useCategories } from "../hooks";
+import {
+  useAuctions,
+  useCategories,
+  useRecommendedAuctions,
+} from "../hooks";
 import type { AuctionSummary, Category, Page } from "../types";
 import { AuctionCard } from "./AuctionCard";
 import { CategoryCard } from "./CategoryCard";
@@ -67,8 +73,27 @@ export function HomeClient({
   initialUpcoming,
 }: HomeClientProps) {
   const router = useRouter();
+  const { user, ready } = useSession();
   const [keyword, setKeyword] = useState("");
   const [allCategoriesOpen, setAllCategoriesOpen] = useState(false);
+  const [recommendSeed, setRecommendSeed] = useState(0);
+
+  const recommendUserKey = ready ? String(user?.id ?? "guest") : "init";
+  const {
+    data: recommendedData,
+    isLoading: recLoading,
+    isFetching: recFetching,
+    isError: recError,
+    error: recErrObj,
+    refetch: refetchRecommended,
+  } = useRecommendedAuctions({
+    limit: 8,
+    seed: recommendSeed,
+    userKey: recommendUserKey,
+  });
+
+  const recommendedItems = recommendedData?.items ?? [];
+  const recommendationMode = recommendedData?.mode ?? "RANDOM";
 
   const {
     data: rawCategories = [],
@@ -285,6 +310,60 @@ export function HomeClient({
           })}
         </div>
       </Modal>
+
+      {/* Gợi ý dành cho bạn */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="text-h2 text-text">Gợi ý dành cho bạn</h2>
+            <p className="text-small text-text-secondary">
+              {recommendationMode === "PERSONALIZED"
+                ? "Dựa trên sản phẩm bạn đã xem & đấu giá"
+                : "Khám phá ngẫu nhiên"}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={recFetching && !recLoading}
+            leftIcon={<RefreshCw className="size-4" aria-hidden="true" />}
+            onClick={() => setRecommendSeed((prev) => prev + 1)}
+          >
+            {recommendationMode === "PERSONALIZED"
+              ? "Làm mới"
+              : "Làm mới gợi ý"}
+          </Button>
+        </div>
+
+        {recLoading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-96 rounded-xl" />
+            ))}
+          </div>
+        ) : recError ? (
+          <ErrorState
+            message={isApiError(recErrObj) ? recErrObj.message : undefined}
+            onRetry={() => void refetchRecommended()}
+          />
+        ) : recommendedItems.length === 0 ? (
+          <EmptyState
+            title="Chưa có gợi ý phù hợp"
+            description="Hãy khám phá thêm các phiên đấu giá đang diễn ra để nhận gợi ý cá nhân hóa."
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {recommendedItems.map((item) => (
+              <AuctionCard
+                key={item.id}
+                auction={item}
+                recommendationLabel={item.reasonLabel}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Sắp kết thúc */}
       <section className="space-y-4">

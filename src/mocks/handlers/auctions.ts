@@ -6,6 +6,7 @@ import type {
   MyBidItem,
   Page,
   PlaceBidResponse,
+  RecommendedAuctionResponse,
 } from "@/lib/api/contract";
 import {
   AuctionStatus,
@@ -57,6 +58,97 @@ function toAuctionSummary(auction: MockAuction): AuctionSummary {
     startTime: auction.startTime,
     endTime: auction.endTime,
     createdAt: auction.createdAt,
+  };
+}
+
+export function handleTrackAuctionView(
+  auctionId: number,
+  authHeader?: string
+): { tracked: boolean } {
+  const user = resolveOptionalUser(authHeader);
+  if (!user) return { tracked: false };
+
+  const db = getMockDb();
+  const auction = db.auctions.find((a) => a.id === auctionId);
+  if (!auction) return { tracked: false };
+  const product = db.products.find((p) => p.id === auction.productId);
+  if (!product) return { tracked: false };
+
+  db.viewedCategoriesByUser = db.viewedCategoriesByUser ?? {};
+  const key = String(user.id);
+  const counts = db.viewedCategoriesByUser[key] ?? {};
+  counts[product.categoryId] = (counts[product.categoryId] ?? 0) + 1;
+  db.viewedCategoriesByUser[key] = counts;
+  persistMockDb();
+  return { tracked: true };
+}
+
+export function handleGetRecommendedAuctions(
+  authHeader: string | undefined,
+  params: URLSearchParams
+): RecommendedAuctionResponse {
+  const user = resolveOptionalUser(authHeader);
+  const db = getMockDb();
+  const limit = Math.min(Math.max(Number(params.get("limit") ?? "8") || 8, 1), 20);
+  const seed = Number(params.get("seed") ?? "0") || 0;
+
+  const activePool = db.auctions.filter((a) => {
+    if (a.status !== AuctionStatus.ACTIVE && a.status !== AuctionStatus.SCHEDULED) {
+      return false;
+    }
+    const product = db.products.find((p) => p.id === a.productId);
+    if (!product || product.status === ProductStatus.HIDDEN) return false;
+    if (user && a.sellerId === user.id) return false;
+    return true;
+  });
+
+  const viewCounts = user
+    ? (db.viewedCategoriesByUser?.[String(user.id)] ?? {})
+    : {};
+  const userBidCategoryCounts: Record<number, number> = {};
+  if (user) {
+    for (const bid of db.bids) {
+      if (bid.bidderId !== user.id) continue;
+      const auc = db.auctions.find((a) => a.id === bid.auctionId);
+      const prod = auc ? db.products.find((p) => p.id === auc.productId) : null;
+      if (prod) {
+        userBidCategoryCounts[prod.categoryId] =
+          (userBidCategoryCounts[prod.categoryId] ?? 0) + 2;
+      }
+    }
+  }
+
+  const affinity: Record<number, number> = { ...viewCounts };
+  for (const [catIdStr, score] of Object.entries(userBidCategoryCounts)) {
+    const cid = Number(catIdStr);
+    affinity[cid] = (affinity[cid] ?? 0) + score;
+  }
+
+  const hasSignals = Object.keys(affinity).length > 0;
+  const mode = user && hasSignals ? "PERSONALIZED" : "RANDOM";
+
+  const scored = activePool.map((auction, idx) => {
+    const summary = toAuctionSummary(auction);
+    const catScore = affinity[summary.categoryId] ?? 0;
+    const pseudoRand = ((auction.id * 31 + seed * 17 + idx * 13) % 100) / 100;
+    const totalScore = mode === "PERSONALIZED" ? catScore * 10 + pseudoRand : pseudoRand;
+    const reasonLabel =
+      mode === "PERSONALIZED" && catScore > 0
+        ? `Vì bạn quan tâm ${summary.categoryName}`
+        : null;
+    return {
+      ...summary,
+      reasonCode: mode === "PERSONALIZED" && catScore > 0 ? "CATEGORY_AFFINITY" : "RANDOM_DISCOVERY",
+      reasonLabel,
+      score: Number(totalScore.toFixed(2)),
+    };
+  });
+
+  scored.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+
+  return {
+    mode,
+    items: scored.slice(0, limit),
   };
 }
 

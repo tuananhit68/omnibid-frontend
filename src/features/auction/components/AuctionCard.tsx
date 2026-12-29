@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { getButtonClassName } from "@/components/ui/Button";
@@ -15,6 +16,7 @@ export interface AuctionCardProps {
   auction: AuctionSummary;
   priority?: boolean;
   sizes?: string;
+  recommendationLabel?: string | null;
 }
 
 function ActiveAuctionMeta({
@@ -44,6 +46,7 @@ export function AuctionCard({
   auction,
   priority = false,
   sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
+  recommendationLabel,
 }: AuctionCardProps) {
   const isActive = auction.status === AuctionStatus.ACTIVE;
   const isScheduled = auction.status === AuctionStatus.SCHEDULED;
@@ -94,6 +97,17 @@ export function AuctionCard({
             </span>
             <ReserveBadge status={auction.reserveStatus} compact />
           </div>
+          {recommendationLabel?.trim() && (
+            <div className="flex">
+              <span
+                title={recommendationLabel}
+                className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700"
+              >
+                <Sparkles className="size-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">{recommendationLabel}</span>
+              </span>
+            </div>
+          )}
           <Link
             href={`/auctions/${auction.id}`}
             className="block min-h-11 md:min-h-0 text-h4 text-text hover:text-primary-600 line-clamp-2 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-xs"

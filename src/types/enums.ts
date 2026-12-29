@@ -160,8 +160,11 @@ export const NotificationType = {
   OUTBID: "OUTBID",
   AUCTION_RESULT: "AUCTION_RESULT",
   AUCTION_CANCELLED: "AUCTION_CANCELLED",
+  AUCTION_ENDING_SOON: "AUCTION_ENDING_SOON",
   ORDER_UPDATE: "ORDER_UPDATE",
   REPORT_RESOLVED: "REPORT_RESOLVED",
+  ACCOUNT_WARNING: "ACCOUNT_WARNING",
+  ACCOUNT_BANNED: "ACCOUNT_BANNED",
 } as const;
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 
@@ -169,8 +172,24 @@ export const NOTIFICATION_TYPE_META: Record<NotificationType, StatusMeta> = {
   [NotificationType.OUTBID]: { label: "Bị vượt giá", tone: "tertiary" },
   [NotificationType.AUCTION_RESULT]: { label: "Kết quả phiên", tone: "info" },
   [NotificationType.AUCTION_CANCELLED]: { label: "Phiên bị hủy", tone: "danger" },
+  [NotificationType.AUCTION_ENDING_SOON]: { label: "Sắp kết thúc", tone: "warning" },
   [NotificationType.ORDER_UPDATE]: { label: "Cập nhật đơn hàng", tone: "info" },
   [NotificationType.REPORT_RESOLVED]: { label: "Kết quả báo cáo", tone: "neutral" },
+  [NotificationType.ACCOUNT_WARNING]: { label: "Cảnh báo vi phạm", tone: "warning" },
+  [NotificationType.ACCOUNT_BANNED]: { label: "Khóa tài khoản", tone: "danger" },
+};
+
+export const StrikeReason = {
+  UNPAID_ORDER_EXPIRED: "UNPAID_ORDER_EXPIRED",
+  BUYER_CANCELLED_ORDER: "BUYER_CANCELLED_ORDER",
+  MANUAL_ADMIN: "MANUAL_ADMIN",
+} as const;
+export type StrikeReason = (typeof StrikeReason)[keyof typeof StrikeReason];
+
+export const STRIKE_REASON_LABEL: Record<StrikeReason, string> = {
+  [StrikeReason.UNPAID_ORDER_EXPIRED]: "Quá hạn thanh toán đơn hàng",
+  [StrikeReason.BUYER_CANCELLED_ORDER]: "Người mua hủy đơn thắng đấu giá",
+  [StrikeReason.MANUAL_ADMIN]: "Cảnh báo từ quản trị viên",
 };
 
 export const ReportStatus = {

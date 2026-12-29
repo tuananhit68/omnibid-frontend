@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useMe } from "../hooks";
 import { ProfileInfoCard } from "./ProfileInfoCard";
+import { AccountStrikesCard } from "./AccountStrikesCard";
 import { ChangePasswordCard } from "./ChangePasswordCard";
 import { SetPasswordCard } from "./SetPasswordCard";
 import { SessionSecurityCard } from "./SessionSecurityCard";
@@ -95,6 +96,7 @@ export function ProfilePageClient() {
         </p>
       </div>
 
+      <AccountStrikesCard profile={profile} />
       <ProfileInfoCard profile={profile} />
       {profile.hasPassword === false ? (
         <SetPasswordCard />

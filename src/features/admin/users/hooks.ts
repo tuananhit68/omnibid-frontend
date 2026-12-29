@@ -2,7 +2,14 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminKeys, invalidateAfterUserAction } from "../shared/queryKeys";
-import { banAdminUser, getAdminUsers, unbanAdminUser } from "./api";
+import {
+  addAdminUserStrike,
+  banAdminUser,
+  getAdminUsers,
+  getAdminUserStrikes,
+  revokeAdminUserStrike,
+  unbanAdminUser,
+} from "./api";
 import type { AdminUsersParams } from "./types";
 
 export function useAdminUsers(params: AdminUsersParams) {
@@ -29,6 +36,41 @@ export function useUnbanAdminUser() {
   return useMutation({
     mutationFn: unbanAdminUser,
     onSuccess: () => {
+      void invalidateAfterUserAction(queryClient);
+    },
+  });
+}
+
+export function useAdminUserStrikes(userId: number) {
+  return useQuery({
+    queryKey: adminKeys.userStrikes(userId),
+    queryFn: () => getAdminUserStrikes(userId),
+    enabled: userId > 0,
+    staleTime: 15_000,
+  });
+}
+
+export function useAddAdminUserStrike() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: addAdminUserStrike,
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: adminKeys.userStrikes(variables.userId),
+      });
+      void invalidateAfterUserAction(queryClient);
+    },
+  });
+}
+
+export function useRevokeAdminUserStrike() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: revokeAdminUserStrike,
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: adminKeys.userStrikes(variables.userId),
+      });
       void invalidateAfterUserAction(queryClient);
     },
   });

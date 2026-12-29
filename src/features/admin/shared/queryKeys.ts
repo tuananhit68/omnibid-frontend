@@ -7,6 +7,8 @@ export const adminKeys = {
   users: () => [...adminKeys.all, "users"] as const,
   userList: (params: Record<string, unknown>) =>
     [...adminKeys.users(), "list", params] as const,
+  userStrikes: (userId: number) =>
+    [...adminKeys.users(), "strikes", userId] as const,
 
   categories: () => [...adminKeys.all, "categories"] as const,
   categoryList: (params: Record<string, unknown>) =>

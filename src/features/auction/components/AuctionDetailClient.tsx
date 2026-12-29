@@ -30,6 +30,7 @@ import {
   XCircleIcon,
 } from "@/components/icons";
 import { ReportModal } from "@/features/report";
+import { trackAuctionView } from "../api";
 import {
   useAuctionBidsInfinite,
   useAuctionDetail,
@@ -66,6 +67,7 @@ export function AuctionDetailClient({
     `${auctionId}:${initialAuction?.status ?? ""}`
   );
   const flashTimerRef = useRef<number | null>(null);
+  const trackedAuctionIdRef = useRef<number | null>(null);
 
   const {
     data: detailWrap,
@@ -125,6 +127,21 @@ export function AuctionDetailClient({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || auctionId <= 0) return;
+    if (trackedAuctionIdRef.current === auctionId) return;
+
+    const timerId = window.setTimeout(() => {
+      if (trackedAuctionIdRef.current === auctionId) return;
+      trackedAuctionIdRef.current = auctionId;
+      void trackAuctionView(auctionId);
+    }, 2000);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [isAuthenticated, auctionId]);
 
   useEffect(() => {
     if (!isClosing) return;

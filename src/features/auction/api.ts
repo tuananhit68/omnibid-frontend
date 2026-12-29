@@ -7,6 +7,7 @@ import type {
   MyAuctionItem,
   Page,
   PlaceBidResponse,
+  RecommendedAuctionResponse,
 } from "@/lib/api/contract";
 import type {
   AuctionListParams,
@@ -131,5 +132,33 @@ export async function cancelAuction(
     method: "POST",
     url: `/auctions/${id}/cancel`,
     data: payload,
+  });
+}
+
+export async function trackAuctionView(auctionId: number): Promise<void> {
+  try {
+    await apiRequest<unknown>({
+      method: "POST",
+      url: `/auctions/${auctionId}/view`,
+    });
+  } catch {
+    // Nuốt nhẹ lỗi tracking ở nền để không ảnh hưởng trải nghiệm người xem
+  }
+}
+
+export async function getRecommendedAuctions(params?: {
+  limit?: number;
+  seed?: number | string;
+}): Promise<RecommendedAuctionResponse> {
+  const cleanParams: Record<string, string | number> = {};
+  if (params?.limit !== undefined) cleanParams.limit = params.limit;
+  if (params?.seed !== undefined && params.seed !== "") {
+    cleanParams.seed = params.seed;
+  }
+
+  return apiRequest<RecommendedAuctionResponse>({
+    method: "GET",
+    url: "/auctions/recommended",
+    params: cleanParams,
   });
 }

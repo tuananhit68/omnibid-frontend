@@ -4,7 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { clearSession, updateSessionUser } from "@/lib/auth/session";
 import { resetWsClient } from "@/lib/ws";
-import { changePassword, getMe, setPassword, updateMe, uploadAvatar } from "./api";
+import {
+  changePassword,
+  getMe,
+  getMyStrikes,
+  setPassword,
+  updateMe,
+  uploadAvatar,
+} from "./api";
 import type {
   ChangePasswordRequest,
   SetPasswordRequest,
@@ -14,6 +21,7 @@ import type {
 export const accountKeys = {
   all: ["account"] as const,
   me: () => [...accountKeys.all, "me"] as const,
+  strikes: () => [...accountKeys.all, "strikes"] as const,
 };
 
 export function useMe() {
@@ -21,6 +29,15 @@ export function useMe() {
     queryKey: accountKeys.me(),
     queryFn: getMe,
     staleTime: 30_000,
+  });
+}
+
+export function useMyStrikes(enabled = true) {
+  return useQuery({
+    queryKey: accountKeys.strikes(),
+    queryFn: getMyStrikes,
+    staleTime: 30_000,
+    enabled,
   });
 }
 

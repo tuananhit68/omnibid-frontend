@@ -63,8 +63,11 @@ export const NotificationTypeSchema = z.enum([
   NotificationType.OUTBID,
   NotificationType.AUCTION_RESULT,
   NotificationType.AUCTION_CANCELLED,
+  NotificationType.AUCTION_ENDING_SOON,
   NotificationType.ORDER_UPDATE,
   NotificationType.REPORT_RESOLVED,
+  NotificationType.ACCOUNT_WARNING,
+  NotificationType.ACCOUNT_BANNED,
 ]);
 export const ReportStatusSchema = z.enum([
   ReportStatus.PENDING,
@@ -108,6 +111,10 @@ export const UserSummarySchema = z.object({
   avatarUrl: z.string().nullable(),
   emailVerified: z.boolean().optional(),
   hasPassword: z.boolean().optional(),
+  warningCount: z.number().optional(),
+  maxWarningsBeforeBan: z.number().optional(),
+  bannedAt: z.string().nullable().optional(),
+  banReason: z.string().nullable().optional(),
 });
 export type UserSummary = z.infer<typeof UserSummarySchema>;
 
@@ -182,7 +189,7 @@ export type ProductListItem = z.infer<typeof ProductListItemSchema>;
 export const ProductSchema = ProductListItemSchema.extend({
   description: z.string(),
   images: z.array(ProductImageSchema),
-  updatedAt: z.string(),
+  updatedAt: z.string().nullable().optional(),
 });
 export type Product = z.infer<typeof ProductSchema>;
 
@@ -232,6 +239,51 @@ export const MyAuctionItemSchema = AuctionSummarySchema.extend({
   orderId: z.number().nullable(),
 });
 export type MyAuctionItem = z.infer<typeof MyAuctionItemSchema>;
+
+export const RecommendationModeSchema = z.enum(["RANDOM", "PERSONALIZED"]);
+export type RecommendationMode = z.infer<typeof RecommendationModeSchema>;
+
+export const RecommendedAuctionItemSchema = AuctionSummarySchema.extend({
+  reasonCode: z.string().nullable().optional(),
+  reasonLabel: z.string().nullable().optional(),
+  score: z.number().optional(),
+});
+export type RecommendedAuctionItem = z.infer<
+  typeof RecommendedAuctionItemSchema
+>;
+
+export const RecommendedAuctionResponseSchema = z.object({
+  mode: RecommendationModeSchema,
+  items: z.array(RecommendedAuctionItemSchema),
+});
+export type RecommendedAuctionResponse = z.infer<
+  typeof RecommendedAuctionResponseSchema
+>;
+
+export const UserStrikeSchema = z.object({
+  id: z.number(),
+  userId: z.number().optional(),
+  orderId: z.number().nullable().optional(),
+  auctionId: z.number().nullable().optional(),
+  reasonCode: z.string(),
+  reasonDetail: z.string().nullable().optional(),
+  createdBy: z.number().nullable().optional(),
+  revokedAt: z.string().nullable().optional(),
+  revokedBy: z.number().nullable().optional(),
+  revokeReason: z.string().nullable().optional(),
+  createdAt: z.string(),
+});
+export type UserStrike = z.infer<typeof UserStrikeSchema>;
+
+export const MyStrikesResponseSchema = z.object({
+  warningCount: z.number(),
+  maxWarningsBeforeBan: z.number().optional(),
+  status: UserStatusSchema.optional(),
+  bannedAt: z.string().nullable().optional(),
+  banReason: z.string().nullable().optional(),
+  strikes: z.array(UserStrikeSchema),
+});
+export type MyStrikesResponse = z.infer<typeof MyStrikesResponseSchema>;
 
 export const BidHistoryItemSchema = z.object({
   id: z.number(),
@@ -344,7 +396,7 @@ export const NotificationSchema = z.object({
   type: NotificationTypeSchema,
   title: z.string(),
   content: z.string(),
-  refType: z.enum(["AUCTION", "ORDER", "REPORT"]).nullable(),
+  refType: z.string().nullable(),
   refId: z.number().nullable(),
   isRead: z.boolean(),
   createdAt: z.string(),
@@ -566,8 +618,11 @@ const ENDPOINT_SCHEMA_RULES: EndpointSchemaRule[] = [
   { method: "DELETE", pattern: /^\/products\/\d+\/images\/\d+$/, schema: ProductSchema },
   // Auctions & Bids
   { method: "GET", pattern: /^\/auctions$/, schema: createPageSchema(AuctionSummarySchema) },
+  { method: "GET", pattern: /^\/auctions\/recommended$/, schema: RecommendedAuctionResponseSchema },
   { method: "GET", pattern: /^\/auctions\/mine$/, schema: createPageSchema(MyAuctionItemSchema) },
   { method: "GET", pattern: /^\/auctions\/\d+$/, schema: AuctionDetailSchema },
+  { method: "POST", pattern: /^\/auctions\/\d+\/view$/, schema: z.unknown() },
+  { method: "GET", pattern: /^\/me\/strikes$/, schema: MyStrikesResponseSchema },
   { method: "POST", pattern: /^\/auctions$/, schema: AuctionDetailSchema },
   { method: "PATCH", pattern: /^\/auctions\/\d+$/, schema: AuctionDetailSchema },
   { method: "POST", pattern: /^\/auctions\/\d+\/cancel$/, schema: AuctionDetailSchema },
@@ -590,6 +645,9 @@ const ENDPOINT_SCHEMA_RULES: EndpointSchemaRule[] = [
   { method: "GET", pattern: /^\/admin\/users$/, schema: createPageSchema(AdminUserSchema) },
   { method: "POST", pattern: /^\/admin\/users\/\d+\/ban$/, schema: AdminBanUserResponseSchema },
   { method: "POST", pattern: /^\/admin\/users\/\d+\/unban$/, schema: AdminUnbanUserResponseSchema },
+  { method: "GET", pattern: /^\/admin\/users\/\d+\/strikes$/, schema: MyStrikesResponseSchema },
+  { method: "POST", pattern: /^\/admin\/users\/\d+\/strikes$/, schema: UserStrikeSchema },
+  { method: "POST", pattern: /^\/admin\/users\/\d+\/strikes\/\d+\/revoke$/, schema: UserStrikeSchema },
   { method: "GET", pattern: /^\/admin\/products$/, schema: createPageSchema(AdminProductItemSchema) },
   { method: "GET", pattern: /^\/admin\/products\/\d+$/, schema: AdminProductDetailSchema },
   { method: "POST", pattern: /^\/admin\/products\/\d+\/hide$/, schema: AdminHideProductResponseSchema },

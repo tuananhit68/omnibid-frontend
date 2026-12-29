@@ -171,7 +171,7 @@ export function RegisterForm() {
         onError: (err) => {
           if (err instanceof ApiError) {
             if (err.code === "ACCOUNT_BANNED") {
-              setServerError(getErrorMessage("ACCOUNT_BANNED"));
+              setServerError(err.message || getErrorMessage("ACCOUNT_BANNED"));
               return;
             }
             if (err.code === "OAUTH_EMAIL_CONFLICT_UNVERIFIED") {

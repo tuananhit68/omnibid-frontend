@@ -39,7 +39,9 @@ import {
   handleGetAuctions,
   handleGetMyAuctions,
   handleGetMyBids,
+  handleGetRecommendedAuctions,
   handlePlaceBid,
+  handleTrackAuctionView,
   handleUpdateAuction,
 } from "./handlers/auctions";
 import { handleCreateReport } from "./handlers/reports";
@@ -59,6 +61,7 @@ import {
   handleGetOrderPayments,
 } from "./handlers/payments";
 import {
+  handleAdminAddUserStrike,
   handleAdminBanUser,
   handleAdminCancelAuction,
   handleAdminCancelOrder,
@@ -75,10 +78,13 @@ import {
   handleAdminGetReports,
   handleAdminGetStatistics,
   handleAdminGetUsers,
+  handleAdminGetUserStrikes,
   handleAdminHideProduct,
   handleAdminResolveReport,
+  handleAdminRevokeUserStrike,
   handleAdminUnbanUser,
   handleAdminUpdateCategory,
+  handleGetMyStrikes,
 } from "./handlers/admin";
 
 function sleep(ms: number): Promise<void> {
@@ -309,8 +315,24 @@ async function routeMockRequest(
   if (method === "GET" && path === "/auctions") {
     return { status: 200, data: handleGetAuctions(params) };
   }
+  if (method === "GET" && path === "/auctions/recommended") {
+    return {
+      status: 200,
+      data: handleGetRecommendedAuctions(authHeader, params),
+    };
+  }
   if (method === "GET" && path === "/auctions/mine") {
     return { status: 200, data: handleGetMyAuctions(authHeader, params) };
+  }
+  const auctionViewMatch = path.match(/^\/auctions\/(\d+)\/view$/);
+  if (method === "POST" && auctionViewMatch) {
+    return {
+      status: 200,
+      data: handleTrackAuctionView(Number(auctionViewMatch[1]), authHeader),
+    };
+  }
+  if (method === "GET" && path === "/me/strikes") {
+    return { status: 200, data: handleGetMyStrikes(authHeader) };
   }
   if (method === "POST" && path === "/auctions") {
     return {
@@ -467,8 +489,39 @@ async function routeMockRequest(
   if (method === "POST" && adminUserUnbanMatch) {
     return {
       status: 200,
-      data: handleAdminUnbanUser(Number(adminUserUnbanMatch[1]), authHeader),
+      data: handleAdminUnbanUser(
+        Number(adminUserUnbanMatch[1]),
+        authHeader,
+        parseJsonBody(config.data)
+      ),
     };
+  }
+  const adminUserStrikeRevokeMatch = path.match(
+    /^\/admin\/users\/(\d+)\/strikes\/(\d+)\/revoke$/
+  );
+  if (method === "POST" && adminUserStrikeRevokeMatch) {
+    return {
+      status: 200,
+      data: handleAdminRevokeUserStrike(
+        Number(adminUserStrikeRevokeMatch[1]),
+        Number(adminUserStrikeRevokeMatch[2]),
+        authHeader,
+        parseJsonBody(config.data)
+      ),
+    };
+  }
+  const adminUserStrikesMatch = path.match(/^\/admin\/users\/(\d+)\/strikes$/);
+  if (adminUserStrikesMatch) {
+    const uid = Number(adminUserStrikesMatch[1]);
+    if (method === "GET") {
+      return { status: 200, data: handleAdminGetUserStrikes(uid, authHeader) };
+    }
+    if (method === "POST") {
+      return {
+        status: 201,
+        data: handleAdminAddUserStrike(uid, authHeader, parseJsonBody(config.data)),
+      };
+    }
   }
 
   if (method === "GET" && path === "/admin/products") {

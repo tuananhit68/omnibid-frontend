@@ -19,6 +19,8 @@ export const ERROR_CODES = [
   "PRODUCT_NOT_EDITABLE",
   "INVALID_STATUS_TRANSITION",
   "CANNOT_BAN_ADMIN",
+  "CANNOT_STRIKE_ADMIN",
+  "STRIKE_ALREADY_REVOKED",
   "CATEGORY_IN_USE",
   "ORDER_EXPIRED",
   "ORDER_CANCELLED",
@@ -68,6 +70,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   PRODUCT_NOT_EDITABLE: "Chỉ có thể chỉnh sửa sản phẩm khi ở trạng thái Sẵn sàng.",
   INVALID_STATUS_TRANSITION: "Trạng thái hiện tại không cho phép thực hiện thao tác này.",
   CANNOT_BAN_ADMIN: "Không thể khóa tài khoản quản trị viên.",
+  CANNOT_STRIKE_ADMIN: "Không thể ghi nhận cảnh báo cho tài khoản quản trị viên.",
+  STRIKE_ALREADY_REVOKED: "Cảnh báo này đã được thu hồi trước đó.",
   CATEGORY_IN_USE: "Danh mục đang có sản phẩm sử dụng, không thể xóa.",
   ORDER_EXPIRED: "Đơn hàng đã quá hạn thanh toán.",
   ORDER_CANCELLED: "Đơn hàng đã bị hủy.",
@@ -114,7 +118,9 @@ export function isErrorCode(value: unknown): value is ErrorCode {
 export function getErrorMessage(code?: string | null, backendMessage?: string): string {
   if (code && isErrorCode(code)) {
     if (
-      (code === "VALIDATION_ERROR" || code === "INVALID_STATUS_TRANSITION") &&
+      (code === "VALIDATION_ERROR" ||
+        code === "INVALID_STATUS_TRANSITION" ||
+        code === "ACCOUNT_BANNED") &&
       backendMessage &&
       backendMessage.trim().length > 0
     ) {

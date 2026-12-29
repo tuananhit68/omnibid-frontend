@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { isApiError } from "@/lib/api/types";
 import { formatDisplayCode } from "@/lib/format";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { useBanAdminUser, useUnbanAdminUser } from "../users/hooks";
@@ -92,18 +94,24 @@ export function UnbanUserDialog({
 }) {
   const toast = useToast();
   const mutation = useUnbanAdminUser();
+  const [resetWarnings, setResetWarnings] = useState(false);
+
+  const handleClose = () => {
+    setResetWarnings(false);
+    onClose();
+  };
 
   return (
     <ConfirmDialog
       open={target !== null}
-      onClose={onClose}
+      onClose={handleClose}
       title={
         target
           ? `Mở khóa tài khoản ${formatDisplayCode("USR", target.id)}`
           : "Mở khóa tài khoản"
       }
       description={
-        <div className="space-y-2">
+        <div className="space-y-3">
           {target && (
             <p className="font-medium text-text">
               {target.fullName}
@@ -114,6 +122,11 @@ export function UnbanUserDialog({
             Tài khoản sẽ hoạt động trở lại. Thao tác này không khôi phục phiên, đơn
             đã bị hủy trước đó.
           </p>
+          <Checkbox
+            label="Đặt lại bộ đếm cảnh báo về 0"
+            checked={resetWarnings}
+            onChange={(e) => setResetWarnings(e.target.checked)}
+          />
         </div>
       }
       confirmLabel="Mở khóa"
@@ -126,11 +139,11 @@ export function UnbanUserDialog({
       onConfirm={(reason) => {
         if (!target) return;
         mutation.mutate(
-          { userId: target.id, reason },
+          { userId: target.id, reason, resetWarnings },
           {
             onSuccess: () => {
               toast.success("Đã mở khóa tài khoản thành công.");
-              onClose();
+              handleClose();
               onSuccess?.();
             },
             onError: (err) => {

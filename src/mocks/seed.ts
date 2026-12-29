@@ -25,8 +25,25 @@ export interface MockUser {
   avatarUrl: string | null;
   emailVerified?: boolean;
   hasPassword?: boolean;
+  warningCount?: number;
+  bannedAt?: string | null;
+  banReason?: string | null;
   tokenVersion: number;
   createdAt: string;
+}
+
+export interface MockUserStrike {
+  id: number;
+  userId: number;
+  reason: string;
+  description: string | null;
+  orderId: number | null;
+  auctionId: number | null;
+  revoked: boolean;
+  revokedAt: string | null;
+  revokeReason: string | null;
+  createdAt: string;
+  createdById: number | null;
 }
 
 export interface MockProduct {
@@ -146,6 +163,7 @@ export interface MockDatabase {
     payment: number;
     notification: number;
     report: number;
+    strike?: number;
   };
   users: MockUser[];
   categories: Category[];
@@ -156,6 +174,8 @@ export interface MockDatabase {
   payments: MockPayment[];
   notifications: MockNotification[];
   reports: MockReport[];
+  strikes?: MockUserStrike[];
+  viewedCategoriesByUser?: Record<string, Record<number, number>>;
 }
 
 /**
@@ -271,6 +291,9 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
       role: UserRole.USER,
       status: UserStatus.BANNED,
       avatarUrl: null,
+      warningCount: 3,
+      bannedAt: t(-2 * 24 * 60),
+      banReason: "Đạt 3/3 cảnh báo do không thanh toán đơn thắng đấu giá.",
       tokenVersion: 2,
       createdAt: t(-15 * 24 * 60),
     },
@@ -1196,6 +1219,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
       payment: 5,
       notification: 10,
       report: 4,
+      strike: 3,
     },
     users,
     categories,
@@ -1206,5 +1230,34 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     payments,
     notifications,
     reports,
+    strikes: [
+      {
+        id: 1,
+        userId: 3,
+        reason: "UNPAID_ORDER_EXPIRED",
+        description: "Đơn hàng quá hạn thanh toán 48 giờ.",
+        orderId: 6,
+        auctionId: 8,
+        revoked: false,
+        revokedAt: null,
+        revokeReason: null,
+        createdAt: t(-3 * 24 * 60),
+        createdById: null,
+      },
+      {
+        id: 2,
+        userId: 5,
+        reason: "MANUAL_ADMIN",
+        description: "Vi phạm chính sách đăng tải thông tin sản phẩm sai lệch.",
+        orderId: null,
+        auctionId: null,
+        revoked: false,
+        revokedAt: null,
+        revokeReason: null,
+        createdAt: t(-2 * 24 * 60),
+        createdById: 1,
+      },
+    ],
+    viewedCategoriesByUser: {},
   };
 }

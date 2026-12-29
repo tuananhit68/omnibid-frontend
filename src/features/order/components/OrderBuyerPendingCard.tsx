@@ -328,7 +328,7 @@ function formatPaymentFailureReason(reason?: string | null): string {
             <p className="text-caption text-text-secondary">
               {isDeadlinePassed
                 ? "Đã quá hạn, hệ thống sẽ chuyển đơn sang hết hạn."
-                : "Hoàn tất thanh toán trước hạn để giữ sản phẩm."}
+                : `Hoàn tất thanh toán trước hạn để giữ sản phẩm. Quá hạn thanh toán hoặc hủy đơn thắng đấu giá sẽ bị tính 1 cảnh báo vi phạm (${Math.min((me?.warningCount ?? 0) + 1, me?.maxWarningsBeforeBan ?? 3)}/${me?.maxWarningsBeforeBan ?? 3}).`}
             </p>
           </div>
         </div>

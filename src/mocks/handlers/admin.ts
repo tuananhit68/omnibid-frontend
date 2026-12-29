@@ -12,11 +12,13 @@ import type {
   AdminStatistics,
   AdminUnbanUserResponse,
   AdminUser,
+  MyStrikesResponse,
   OrderSummary,
   Page,
   PaymentHistoryItem,
   ReportTargetSummary,
   UserRef,
+  UserStrike,
   UserSummary,
 } from "@/lib/api/contract";
 import {
@@ -43,6 +45,7 @@ import {
   type MockProduct,
   type MockReport,
   type MockUser,
+  type MockUserStrike,
 } from "../seed";
 import { publishAuctionEvent } from "../ws-bus";
 import { computeCategoryActiveAuctionCount } from "./categories";
@@ -573,6 +576,10 @@ export function handleAdminGetUsers(
     status: u.status,
     avatarUrl: u.avatarUrl,
     phoneNumber: u.phoneNumber,
+    warningCount: u.warningCount ?? 0,
+    maxWarningsBeforeBan: 3,
+    bannedAt: u.bannedAt ?? null,
+    banReason: u.banReason ?? null,
     createdAt: u.createdAt,
   }));
 
@@ -604,6 +611,8 @@ export function handleAdminBanUser(
       : "Tài khoản người dùng đã bị khóa bởi quản trị viên.";
 
   target.status = UserStatus.BANNED;
+  target.bannedAt = mockNowIso();
+  target.banReason = reason;
   target.tokenVersion += 1;
 
   // Vòng 1: hủy các phiên SCHEDULED/ACTIVE do user bán (giữ nguyên lượt đặt giá)
@@ -658,7 +667,8 @@ export function handleAdminBanUser(
 
 export function handleAdminUnbanUser(
   userId: number,
-  authHeader: string | undefined
+  authHeader: string | undefined,
+  body?: Record<string, unknown>
 ): AdminUnbanUserResponse {
   requireMockAuth(authHeader, [UserRole.ADMIN]);
   const db = getMockDb();
@@ -672,12 +682,188 @@ export function handleAdminUnbanUser(
   }
 
   target.status = UserStatus.ACTIVE;
+  target.bannedAt = null;
+  target.banReason = null;
+  if (body?.resetWarnings === true) {
+    target.warningCount = 0;
+    for (const strike of db.strikes ?? []) {
+      if (strike.userId === userId && !strike.revoked) {
+        strike.revoked = true;
+        strike.revokedAt = mockNowIso();
+        strike.revokeReason = "Đặt lại cảnh báo khi mở khóa tài khoản";
+      }
+    }
+  }
   persistMockDb();
 
   return {
     id: target.id,
     status: "ACTIVE",
   };
+}
+
+function toUserStrike(s: MockUserStrike): UserStrike {
+  return {
+    id: s.id,
+    userId: s.userId,
+    orderId: s.orderId,
+    auctionId: s.auctionId,
+    reasonCode: s.reason,
+    reasonDetail: s.description,
+    createdBy: s.createdById,
+    revokedAt: s.revokedAt,
+    revokedBy: s.revoked ? 1 : null,
+    revokeReason: s.revokeReason,
+    createdAt: s.createdAt,
+  };
+}
+
+export function handleGetMyStrikes(authHeader?: string): MyStrikesResponse {
+  const user = requireMockAuth(authHeader);
+  const db = getMockDb();
+  const strikes = (db.strikes ?? [])
+    .filter((s) => s.userId === user.id)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .map(toUserStrike);
+  const activeCount = strikes.filter((s) => !s.revokedAt).length;
+
+  return {
+    warningCount: user.warningCount ?? activeCount,
+    maxWarningsBeforeBan: 3,
+    status: user.status,
+    bannedAt: user.bannedAt ?? null,
+    banReason: user.banReason ?? null,
+    strikes,
+  };
+}
+
+export function handleAdminGetUserStrikes(
+  userId: number,
+  authHeader?: string
+): MyStrikesResponse {
+  requireMockAuth(authHeader, [UserRole.ADMIN]);
+  const db = getMockDb();
+  const target = db.users.find((u) => u.id === userId);
+  if (!target) {
+    throw mockError("NOT_FOUND", "Không tìm thấy người dùng.");
+  }
+
+  const strikes = (db.strikes ?? [])
+    .filter((s) => s.userId === userId)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .map(toUserStrike);
+  const activeCount = strikes.filter((s) => !s.revokedAt).length;
+
+  return {
+    warningCount: target.warningCount ?? activeCount,
+    maxWarningsBeforeBan: 3,
+    status: target.status,
+    bannedAt: target.bannedAt ?? null,
+    banReason: target.banReason ?? null,
+    strikes,
+  };
+}
+
+export function handleAdminAddUserStrike(
+  userId: number,
+  authHeader: string | undefined,
+  body: Record<string, unknown>
+): UserStrike {
+  const admin = requireMockAuth(authHeader, [UserRole.ADMIN]);
+  const db = getMockDb();
+  const target = db.users.find((u) => u.id === userId);
+  if (!target) {
+    throw mockError("NOT_FOUND", "Không tìm thấy người dùng.");
+  }
+  if (target.role === UserRole.ADMIN) {
+    throw mockError("CANNOT_STRIKE_ADMIN");
+  }
+
+  const rawDetail =
+    typeof body.reasonDetail === "string"
+      ? body.reasonDetail
+      : typeof body.reason === "string"
+        ? body.reason
+        : "";
+  const reasonDetail = rawDetail.trim();
+  if (!reasonDetail) {
+    throw mockError("VALIDATION_ERROR", "Vui lòng nhập lý do cảnh báo.");
+  }
+
+  db.strikes = db.strikes ?? [];
+  const nextId = db.nextIds.strike ?? db.strikes.length + 1;
+  db.nextIds.strike = nextId + 1;
+
+  const created: MockUserStrike = {
+    id: nextId,
+    userId,
+    reason: "MANUAL_ADMIN",
+    description: reasonDetail,
+    orderId: null,
+    auctionId: null,
+    revoked: false,
+    revokedAt: null,
+    revokeReason: null,
+    createdAt: mockNowIso(),
+    createdById: admin.id,
+  };
+  db.strikes.unshift(created);
+
+  const activeWarnings = db.strikes.filter(
+    (s) => s.userId === userId && !s.revoked
+  ).length;
+  target.warningCount = activeWarnings;
+  if (activeWarnings >= 3) {
+    target.status = UserStatus.BANNED;
+    target.bannedAt = mockNowIso();
+    target.banReason = "Đạt 3/3 cảnh báo vi phạm chính sách đấu giá.";
+    target.tokenVersion += 1;
+  }
+
+  persistMockDb();
+  return toUserStrike(created);
+}
+
+export function handleAdminRevokeUserStrike(
+  userId: number,
+  strikeId: number,
+  authHeader: string | undefined,
+  body: Record<string, unknown>
+): UserStrike {
+  requireMockAuth(authHeader, [UserRole.ADMIN]);
+  const db = getMockDb();
+  const target = db.users.find((u) => u.id === userId);
+  if (!target) {
+    throw mockError("NOT_FOUND", "Không tìm thấy người dùng.");
+  }
+
+  const strike = (db.strikes ?? []).find(
+    (s) => s.id === strikeId && s.userId === userId
+  );
+  if (!strike) {
+    throw mockError("NOT_FOUND", "Không tìm thấy cảnh báo vi phạm.");
+  }
+  if (strike.revoked) {
+    throw mockError("STRIKE_ALREADY_REVOKED");
+  }
+
+  const rawRevoke =
+    typeof body.revokeReason === "string"
+      ? body.revokeReason
+      : typeof body.reason === "string"
+        ? body.reason
+        : "";
+  const revokeReason = rawRevoke.trim() || null;
+
+  strike.revoked = true;
+  strike.revokedAt = mockNowIso();
+  strike.revokeReason = revokeReason;
+
+  target.warningCount = (db.strikes ?? []).filter(
+    (s) => s.userId === userId && !s.revoked
+  ).length;
+  persistMockDb();
+  return toUserStrike(strike);
 }
 
 // --------------------------------------------------

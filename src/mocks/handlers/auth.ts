@@ -75,6 +75,9 @@ function buildLoginResponse(user: MockUser): LoginResponse {
       avatarUrl: user.avatarUrl,
       emailVerified: user.emailVerified ?? true,
       hasPassword: user.hasPassword ?? true,
+      warningCount: user.warningCount ?? 0,
+      bannedAt: user.bannedAt ?? null,
+      banReason: user.banReason ?? null,
     },
   };
 }
@@ -89,6 +92,10 @@ export function toUserProfile(user: MockUser): UserProfile {
     avatarUrl: user.avatarUrl,
     emailVerified: user.emailVerified ?? true,
     hasPassword: user.hasPassword ?? true,
+    warningCount: user.warningCount ?? 0,
+    maxWarningsBeforeBan: 3,
+    bannedAt: user.bannedAt ?? null,
+    banReason: user.banReason ?? null,
     phoneNumber: user.phoneNumber,
     address: user.address,
     createdAt: user.createdAt,
@@ -170,7 +177,7 @@ export function handleLogin(body: Record<string, unknown>): LoginResponse {
   }
 
   if (user.status === UserStatus.BANNED) {
-    throw mockError("ACCOUNT_BANNED");
+    throw mockError("ACCOUNT_BANNED", user.banReason ?? undefined);
   }
 
   clearLoginFailures(email);
@@ -261,7 +268,7 @@ export function handleGoogleLogin(body: Record<string, unknown>): LoginResponse 
   }
 
   if (user.status === UserStatus.BANNED) {
-    throw mockError("ACCOUNT_BANNED");
+    throw mockError("ACCOUNT_BANNED", user.banReason ?? undefined);
   }
 
   if (user.hasPassword !== false && user.emailVerified === false) {

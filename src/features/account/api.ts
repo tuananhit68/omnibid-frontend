@@ -3,6 +3,7 @@ import type {
   AvatarResponse,
   ChangePasswordRequest,
   MessageResponse,
+  MyStrikesResponse,
   SetPasswordRequest,
   UpdateProfileRequest,
   UserProfile,
@@ -51,5 +52,12 @@ export async function setPassword(
     url: "/users/me/set-password",
     data: body,
     withCredentials: true,
+  });
+}
+
+export async function getMyStrikes(): Promise<MyStrikesResponse> {
+  return apiRequest<MyStrikesResponse>({
+    method: "GET",
+    url: "/me/strikes",
   });
 }

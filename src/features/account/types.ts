@@ -1,10 +1,18 @@
 import type {
   AvatarResponse,
   MessageResponse,
+  MyStrikesResponse,
   UserProfile,
+  UserStrike,
 } from "@/lib/api/contract";
 
-export type { AvatarResponse, MessageResponse, UserProfile };
+export type {
+  AvatarResponse,
+  MessageResponse,
+  MyStrikesResponse,
+  UserProfile,
+  UserStrike,
+};
 
 export interface UpdateProfileRequest {
   fullName: string;

@@ -25,6 +25,7 @@ import {
   getAuctions,
   getCategories,
   getMyAuctions,
+  getRecommendedAuctions,
   placeBid,
   updateAuction,
 } from "./api";
@@ -43,8 +44,27 @@ export const auctionKeys = {
   mine: (params?: MyAuctionsParams) => ["auctions", "mine", params] as const,
   detail: (id: number) => ["auctions", "detail", id] as const,
   bids: (id: number, size = 20) => ["auctions", "bids", id, size] as const,
+  recommended: (params?: { limit?: number; seed?: number; userKey?: string }) =>
+    ["auctions", "recommended", params] as const,
   categories: ["categories"] as const,
 };
+
+export function useRecommendedAuctions(params?: {
+  limit?: number;
+  seed?: number;
+  userKey?: string;
+}) {
+  return useQuery({
+    queryKey: auctionKeys.recommended(params),
+    queryFn: () =>
+      getRecommendedAuctions({
+        limit: params?.limit,
+        seed: params?.seed,
+      }),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+}
 
 export function useAuctions(
   params?: AuctionListParams,

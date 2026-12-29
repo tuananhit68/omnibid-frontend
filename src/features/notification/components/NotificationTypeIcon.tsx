@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle, Ban, Clock } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { NotificationType } from "@/types/enums";
 import {
@@ -20,8 +21,11 @@ const TYPE_STYLE: Record<NotificationType, string> = {
   [NotificationType.OUTBID]: "bg-tertiary-50 text-tertiary-600",
   [NotificationType.AUCTION_RESULT]: "bg-info-bg text-info",
   [NotificationType.AUCTION_CANCELLED]: "bg-danger-bg text-danger",
+  [NotificationType.AUCTION_ENDING_SOON]: "bg-warning-bg text-warning-strong",
   [NotificationType.ORDER_UPDATE]: "bg-primary-50 text-primary-600",
   [NotificationType.REPORT_RESOLVED]: "bg-neutral-bg text-neutral",
+  [NotificationType.ACCOUNT_WARNING]: "bg-warning-bg text-warning-strong",
+  [NotificationType.ACCOUNT_BANNED]: "bg-danger-bg text-danger",
 };
 
 export function NotificationTypeIcon({
@@ -39,10 +43,16 @@ export function NotificationTypeIcon({
         return <AwardIcon className={iconClass} />;
       case NotificationType.AUCTION_CANCELLED:
         return <XCircleIcon className={iconClass} />;
+      case NotificationType.AUCTION_ENDING_SOON:
+        return <Clock className={iconClass} aria-hidden="true" />;
       case NotificationType.ORDER_UPDATE:
         return <ShoppingBagIcon className={iconClass} />;
       case NotificationType.REPORT_RESOLVED:
         return <FlagIcon className={iconClass} />;
+      case NotificationType.ACCOUNT_WARNING:
+        return <AlertTriangle className={iconClass} aria-hidden="true" />;
+      case NotificationType.ACCOUNT_BANNED:
+        return <Ban className={iconClass} aria-hidden="true" />;
     }
   };
 

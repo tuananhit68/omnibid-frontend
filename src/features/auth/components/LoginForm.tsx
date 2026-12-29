@@ -33,7 +33,8 @@ interface NoticeBanner {
 function resolveQueryNotice(
   registered: string | null,
   passwordReset: string | null,
-  reason: string | null
+  reason: string | null,
+  customMessage: string | null
 ): NoticeBanner | null {
   if (registered === "1") {
     return {
@@ -53,7 +54,9 @@ function resolveQueryNotice(
     case "banned":
       return {
         tone: "danger",
-        message: "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.",
+        message:
+          customMessage?.trim() ||
+          "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.",
       };
     case "expired":
       return {
@@ -119,11 +122,13 @@ export function LoginForm() {
   const registeredParam = searchParams.get("registered");
   const passwordResetParam = searchParams.get("password-reset");
   const reasonParam = searchParams.get("reason");
+  const messageParam = searchParams.get("message");
 
   const notice = resolveQueryNotice(
     registeredParam,
     passwordResetParam,
-    reasonParam
+    reasonParam,
+    messageParam
   );
 
   const {
@@ -174,7 +179,7 @@ export function LoginForm() {
             }
 
             if (err.code === "ACCOUNT_BANNED") {
-              setServerError(getErrorMessage("ACCOUNT_BANNED"));
+              setServerError(err.message || getErrorMessage("ACCOUNT_BANNED"));
               return;
             }
 
@@ -243,7 +248,7 @@ export function LoginForm() {
         onError: (err) => {
           if (err instanceof ApiError) {
             if (err.code === "ACCOUNT_BANNED") {
-              setServerError(getErrorMessage("ACCOUNT_BANNED"));
+              setServerError(err.message || getErrorMessage("ACCOUNT_BANNED"));
               return;
             }
             if (err.code === "OAUTH_EMAIL_CONFLICT_UNVERIFIED") {

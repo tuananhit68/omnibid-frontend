@@ -281,11 +281,15 @@ apiClient.interceptors.response.use(
     const originalConfig = error.config as RetryableRequestConfig | undefined;
     const url = originalConfig?.url;
 
-    // 403 ACCOUNT_BANNED ở bất kỳ request nào → xóa phiên & về /login?reason=banned
+    // 403 ACCOUNT_BANNED ở bất kỳ request nào → xóa phiên & về /login?reason=banned (kèm lý do nếu BE trả)
     if (status === 403 && code === "ACCOUNT_BANNED") {
       clearSession();
       if (!isLoginEndpoint(url)) {
-        redirectToLogin("reason=banned");
+        const banMsg = data?.error?.message?.trim();
+        const query = banMsg
+          ? `reason=banned&message=${encodeURIComponent(banMsg)}`
+          : "reason=banned";
+        redirectToLogin(query);
       }
     }
 

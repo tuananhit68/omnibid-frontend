@@ -45,12 +45,24 @@ const NOTIFICATION_TYPE_OPTIONS: Array<{
     label: NOTIFICATION_TYPE_META[NotificationType.AUCTION_CANCELLED].label,
   },
   {
+    value: NotificationType.AUCTION_ENDING_SOON,
+    label: NOTIFICATION_TYPE_META[NotificationType.AUCTION_ENDING_SOON].label,
+  },
+  {
     value: NotificationType.ORDER_UPDATE,
     label: NOTIFICATION_TYPE_META[NotificationType.ORDER_UPDATE].label,
   },
   {
     value: NotificationType.REPORT_RESOLVED,
     label: NOTIFICATION_TYPE_META[NotificationType.REPORT_RESOLVED].label,
+  },
+  {
+    value: NotificationType.ACCOUNT_WARNING,
+    label: NOTIFICATION_TYPE_META[NotificationType.ACCOUNT_WARNING].label,
+  },
+  {
+    value: NotificationType.ACCOUNT_BANNED,
+    label: NOTIFICATION_TYPE_META[NotificationType.ACCOUNT_BANNED].label,
   },
 ];
 

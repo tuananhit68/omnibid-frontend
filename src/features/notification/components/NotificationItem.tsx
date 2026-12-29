@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Notification } from "@/lib/api/contract";
+import { NotificationType } from "@/types/enums";
 import { cn } from "@/lib/cn";
 import {
   formatDateTime,
@@ -25,6 +26,14 @@ export interface NotificationItemProps {
 export function getNotificationTargetHref(
   notification: Notification
 ): string | null {
+  if (
+    notification.type === NotificationType.ACCOUNT_WARNING ||
+    notification.type === NotificationType.ACCOUNT_BANNED ||
+    notification.refType === "USER" ||
+    notification.refType === "STRIKE"
+  ) {
+    return "/me/profile";
+  }
   if (!notification.refId) return null;
   if (notification.refType === "AUCTION") {
     return `/auctions/${notification.refId}`;

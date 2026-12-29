@@ -17,4 +17,16 @@ export interface BanUserPayload {
 export interface UnbanUserPayload {
   userId: number;
   reason?: string;
+  resetWarnings?: boolean;
+}
+
+export interface AddUserStrikePayload {
+  userId: number;
+  reasonDetail: string;
+}
+
+export interface RevokeUserStrikePayload {
+  userId: number;
+  strikeId: number;
+  revokeReason?: string;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { AdminUser } from "@/lib/api/contract";
 import { isApiError } from "@/lib/api/types";
@@ -106,10 +107,15 @@ export function AdminUsersClient() {
         key: "fullName",
         header: "Họ tên",
         render: (row) => (
-          <div className="flex items-center gap-2.5 min-w-0">
+          <Link
+            href={`/admin/users/${row.id}`}
+            className="flex items-center gap-2.5 min-w-0 group"
+          >
             <Avatar src={row.avatarUrl} name={row.fullName} size="sm" />
-            <span className="truncate font-medium text-text">{row.fullName}</span>
-          </div>
+            <span className="truncate font-medium text-text group-hover:text-primary-600 group-hover:underline">
+              {row.fullName}
+            </span>
+          </Link>
         ),
       },
       {
@@ -143,6 +149,24 @@ export function AdminUsersClient() {
         render: (row) => <StatusBadge statusType="user" value={row.status} />,
       },
       {
+        key: "warningCount",
+        header: "Cảnh báo",
+        align: "center",
+        render: (row) => {
+          const count = row.warningCount ?? 0;
+          const max = row.maxWarningsBeforeBan ?? 3;
+          const tone =
+            count >= max ? "danger" : count > 0 ? "warning" : "neutral";
+          return (
+            <StatusBadge
+              label={`${count}/${max}`}
+              tone={tone}
+              className="tabular"
+            />
+          );
+        },
+      },
+      {
         key: "createdAt",
         header: "Ngày tạo",
         render: (row) => (
@@ -158,40 +182,46 @@ export function AdminUsersClient() {
         sticky: "right",
         render: (row) => {
           const isSelf = currentUser?.id === row.id;
-          if (row.role === UserRole.ADMIN || isSelf) {
-            return <span className="text-caption text-text-tertiary">—</span>;
-          }
-          if (row.status === UserStatus.ACTIVE) {
-            return (
-              <Button
-                variant="danger-soft"
-                size="sm"
-                onClick={() =>
-                  setBanTarget({
-                    id: row.id,
-                    fullName: row.fullName,
-                    email: row.email,
-                  })
-                }
-              >
-                Khóa
-              </Button>
-            );
-          }
           return (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setUnbanTarget({
-                  id: row.id,
-                  fullName: row.fullName,
-                  email: row.email,
-                })
-              }
-            >
-              Mở khóa
-            </Button>
+            <div className="inline-flex items-center justify-end gap-2">
+              <Link
+                href={`/admin/users/${row.id}`}
+                className="inline-flex h-8 items-center rounded-md border border-border-brand bg-surface px-2.5 text-caption font-medium text-text hover:bg-surface-subtle transition-colors"
+              >
+                Chi tiết
+              </Link>
+              {row.role !== UserRole.ADMIN && !isSelf && (
+                row.status === UserStatus.ACTIVE ? (
+                  <Button
+                    variant="danger-soft"
+                    size="sm"
+                    onClick={() =>
+                      setBanTarget({
+                        id: row.id,
+                        fullName: row.fullName,
+                        email: row.email,
+                      })
+                    }
+                  >
+                    Khóa
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setUnbanTarget({
+                        id: row.id,
+                        fullName: row.fullName,
+                        email: row.email,
+                      })
+                    }
+                  >
+                    Mở khóa
+                  </Button>
+                )
+              )}
+            </div>
           );
         },
       },
@@ -370,7 +400,20 @@ export function AdminUsersClient() {
                       </p>
                     </div>
                   </div>
-                  <StatusBadge statusType="user" value={row.status} />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge
+                      label={`${row.warningCount ?? 0}/${row.maxWarningsBeforeBan ?? 3}`}
+                      tone={
+                        (row.warningCount ?? 0) >= (row.maxWarningsBeforeBan ?? 3)
+                          ? "danger"
+                          : (row.warningCount ?? 0) > 0
+                            ? "warning"
+                            : "neutral"
+                      }
+                      className="tabular"
+                    />
+                    <StatusBadge statusType="user" value={row.status} />
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary">
@@ -382,9 +425,15 @@ export function AdminUsersClient() {
                   </span>
                 </div>
 
-                {canToggle && (
-                  <div className="border-t border-border-subtle pt-3 flex justify-end">
-                    {row.status === UserStatus.ACTIVE ? (
+                <div className="border-t border-border-subtle pt-3 flex items-center justify-end gap-2">
+                  <Link
+                    href={`/admin/users/${row.id}`}
+                    className="inline-flex h-10 items-center rounded-md border border-border-brand bg-surface px-3 text-small font-medium text-text hover:bg-surface-subtle transition-colors"
+                  >
+                    Chi tiết
+                  </Link>
+                  {canToggle && (
+                    row.status === UserStatus.ACTIVE ? (
                       <Button
                         variant="danger-soft"
                         size="md"
@@ -412,9 +461,9 @@ export function AdminUsersClient() {
                       >
                         Mở khóa
                       </Button>
-                    )}
-                  </div>
-                )}
+                    )
+                  )}
+                </div>
               </Card>
             );
           })
