@@ -5,6 +5,7 @@
 import { z } from "zod";
 import {
   AuctionStatus,
+  AutoBidStatus,
   NotificationType,
   OrderStatus,
   PaymentStatus,
@@ -41,6 +42,11 @@ export const AuctionStatusSchema = z.enum([
   AuctionStatus.ENDED,
   AuctionStatus.UNSOLD,
   AuctionStatus.CANCELLED,
+]);
+export const AutoBidStatusSchema = z.enum([
+  AutoBidStatus.ACTIVE,
+  AutoBidStatus.OUTBID,
+  AutoBidStatus.CANCELLED,
 ]);
 export const ReserveStatusSchema = z.enum([
   ReserveStatus.MET,
@@ -231,8 +237,30 @@ export const AuctionDetailSchema = AuctionSummarySchema.extend({
   closedAt: z.string().nullable(),
   cancelReason: z.string().nullable(),
   orderId: z.number().nullable().optional(),
+  extensionCount: z.number().optional(),
+  originalEndTime: z.string().nullable().optional(),
 });
 export type AuctionDetail = z.infer<typeof AuctionDetailSchema>;
+
+export const AutoBidSchema = z.object({
+  id: z.number(),
+  auctionId: z.number(),
+  maxAmount: z.number(),
+  status: AutoBidStatusSchema,
+  active: z.boolean().optional(),
+  leading: z.boolean().optional(),
+  currentPrice: z.number().optional(),
+  minNextBid: z.number().optional(),
+  bidCount: z.number().optional(),
+  endTime: z.string().nullable().optional(),
+  extensionCount: z.number().optional(),
+  wasExtended: z.boolean().optional(),
+  lastAutoBidAmount: z.number().nullable().optional(),
+  lastAutoBidAt: z.string().nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string().nullable().optional(),
+});
+export type AutoBid = z.infer<typeof AutoBidSchema>;
 
 export const MyAuctionItemSchema = AuctionSummarySchema.extend({
   reservePrice: z.number().nullable(),
@@ -290,6 +318,7 @@ export const BidHistoryItemSchema = z.object({
   amount: z.number(),
   bidderName: z.string(),
   createdAt: z.string(),
+  isAuto: z.boolean().optional(),
 });
 export type BidHistoryItem = z.infer<typeof BidHistoryItemSchema>;
 
@@ -297,9 +326,16 @@ export const PlaceBidResponseSchema = z.object({
   bidId: z.number(),
   auctionId: z.number(),
   amount: z.number(),
+  submittedAmount: z.number().optional(),
   currentPrice: z.number(),
   bidCount: z.number(),
   minNextBid: z.number(),
+  leading: z.boolean().optional(),
+  wasAutoOutbid: z.boolean().optional(),
+  endTime: z.string().nullable().optional(),
+  extensionCount: z.number().optional(),
+  wasExtended: z.boolean().optional(),
+  isAuto: z.boolean().optional(),
 });
 export type PlaceBidResponse = z.infer<typeof PlaceBidResponseSchema>;
 
@@ -315,6 +351,7 @@ export const MyBidItemSchema = z.object({
   endTime: z.string(),
   leading: z.boolean(),
   orderId: z.number().nullable(),
+  isAuto: z.boolean().optional(),
 });
 export type MyBidItem = z.infer<typeof MyBidItemSchema>;
 
@@ -576,6 +613,8 @@ export const AuctionEventSchema = z.object({
   reserveStatus: ReserveStatusSchema,
   startTime: z.string(),
   endTime: z.string(),
+  extensionCount: z.number().optional(),
+  wasExtended: z.boolean().optional(),
   bid: BidHistoryItemSchema.optional(),
   createdAt: z.string(),
 });
@@ -628,6 +667,9 @@ const ENDPOINT_SCHEMA_RULES: EndpointSchemaRule[] = [
   { method: "POST", pattern: /^\/auctions\/\d+\/cancel$/, schema: AuctionDetailSchema },
   { method: "GET", pattern: /^\/auctions\/\d+\/bids$/, schema: createPageSchema(BidHistoryItemSchema) },
   { method: "POST", pattern: /^\/auctions\/\d+\/bids$/, schema: PlaceBidResponseSchema },
+  { method: "GET", pattern: /^\/auctions\/\d+\/auto-bid\/me$/, schema: AutoBidSchema.nullable() },
+  { method: "PUT", pattern: /^\/auctions\/\d+\/auto-bid$/, schema: AutoBidSchema },
+  { method: "DELETE", pattern: /^\/auctions\/\d+\/auto-bid$/, schema: z.unknown() },
   { method: "GET", pattern: /^\/bids\/mine$/, schema: createPageSchema(MyBidItemSchema) },
   // Orders & Payments
   { method: "GET", pattern: /^\/orders$/, schema: createPageSchema(OrderSummarySchema) },

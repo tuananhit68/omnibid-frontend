@@ -13,6 +13,8 @@ import type { Notification, Page } from "@/lib/api/contract";
 import { ApiError } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/session";
 import { getErrorMessage } from "@/lib/errors";
+import { shouldSuppressOutbidToast } from "@/lib/auction-notice";
+import { NotificationType } from "@/types/enums";
 import { useNotificationChannel } from "@/lib/ws";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -231,6 +233,14 @@ export function useNotificationRealtime(): void {
 
       // 3. Invalidate để đồng bộ chính xác với DB (kể cả phân trang & bộ lọc)
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+
+      if (
+        incoming.type === NotificationType.OUTBID &&
+        incoming.refType === "AUCTION" &&
+        shouldSuppressOutbidToast(incoming.refId)
+      ) {
+        return;
+      }
 
       showInfoToast(incoming.content, incoming.title);
     },

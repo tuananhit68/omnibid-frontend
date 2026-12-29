@@ -1,6 +1,7 @@
 import type {
   AuctionDetail,
   AuctionSummary,
+  AutoBid,
   BidHistoryItem,
   MyAuctionItem,
   MyBidItem,
@@ -10,14 +11,21 @@ import type {
 } from "@/lib/api/contract";
 import {
   AuctionStatus,
+  AutoBidStatus,
   NotificationType,
   ProductStatus,
   UserRole,
 } from "@/types/enums";
+import { dayjs, VIETNAM_TIMEZONE } from "@/lib/format";
 import { requireMockAuth, resolveOptionalUser } from "../auth";
 import { getMockDb, maskBidderName, mockNowIso, mockNowMs, persistMockDb } from "../db";
 import { mockError } from "../errors";
-import { computeMinNextBid, computeReserveStatus, type MockAuction } from "../seed";
+import {
+  computeMinNextBid,
+  computeReserveStatus,
+  type MockAuction,
+  type MockAutoBid,
+} from "../seed";
 import { publishAuctionEvent } from "../ws-bus";
 import { paginate } from "./categories";
 
@@ -295,6 +303,8 @@ export function handleGetAuctionDetail(
     finalPrice: auction.finalPrice,
     closedAt: auction.closedAt,
     cancelReason: auction.cancelReason,
+    extensionCount: auction.extensionCount ?? 0,
+    originalEndTime: auction.originalEndTime ?? auction.endTime,
   };
 
   if (viewerIsSeller) {
@@ -338,6 +348,7 @@ export function handleGetAuctionBids(
         amount: b.amount,
         bidderName: maskBidderName(bidder?.fullName ?? "Người dùng"),
         createdAt: b.createdAt,
+        isAuto: Boolean(b.isAuto),
       };
     });
 
@@ -347,10 +358,85 @@ export function handleGetAuctionBids(
 /**
  * Đặt giá với một userId cụ thể (dùng cho cả POST /auctions/{id}/bids và /dev/mock).
  */
+const ANTI_SNIPE_WINDOW_MS = 2 * 60_000;
+const ANTI_SNIPE_EXTEND_MS = 2 * 60_000;
+
+function toAutoBidDto(
+  item: MockAutoBid,
+  auction?: MockAuction,
+  wasExtended = false
+): AutoBid {
+  const db = getMockDb();
+  const lastAuto = db.bids
+    .filter(
+      (b) =>
+        b.auctionId === item.auctionId &&
+        b.bidderId === item.userId &&
+        Boolean(b.isAuto)
+    )
+    .sort(
+      (a, b) =>
+        Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id - a.id
+    )[0];
+
+  return {
+    id: item.id,
+    auctionId: item.auctionId,
+    maxAmount: item.maxAmount,
+    status: item.status,
+    active: item.status === AutoBidStatus.ACTIVE,
+    leading: auction ? auction.highestBidderId === item.userId : false,
+    currentPrice: auction?.currentPrice,
+    minNextBid: auction ? computeMinNextBid(auction) : undefined,
+    bidCount: auction?.bidCount,
+    endTime: auction?.endTime ?? null,
+    extensionCount: auction?.extensionCount ?? 0,
+    wasExtended,
+    lastAutoBidAmount: lastAuto?.amount ?? null,
+    lastAutoBidAt: lastAuto?.createdAt ?? null,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
+function resolveCompetingMockAutoBids(auctionId: number, depth = 0): void {
+  if (depth >= 4) return;
+  const db = getMockDb();
+  const auction = db.auctions.find((a) => a.id === auctionId);
+  if (!auction || auction.status !== AuctionStatus.ACTIVE) return;
+
+  const autoBids = (db.autoBids ?? []).filter(
+    (ab) => ab.auctionId === auctionId && ab.status === AutoBidStatus.ACTIVE
+  );
+  const minNext = computeMinNextBid(auction);
+
+  // Đánh dấu OUTBID các auto-bid không còn đủ giá trần và không đang dẫn đầu
+  for (const ab of autoBids) {
+    if (ab.userId !== auction.highestBidderId && ab.maxAmount < minNext) {
+      ab.status = AutoBidStatus.OUTBID;
+      ab.updatedAt = mockNowIso();
+    }
+  }
+
+  const eligible = autoBids
+    .filter((ab) => ab.userId !== auction.highestBidderId && ab.maxAmount >= minNext)
+    .sort((a, b) => b.maxAmount - a.maxAmount || Date.parse(a.createdAt) - Date.parse(b.createdAt));
+
+  const best = eligible[0];
+  if (!best) {
+    persistMockDb();
+    return;
+  }
+
+  placeMockBidAsUser(auctionId, best.userId, minNext, true, depth + 1);
+}
+
 export function placeMockBidAsUser(
   auctionId: number,
   bidderId: number,
-  amount: number
+  amount: number,
+  isAuto = false,
+  depth = 0
 ): PlaceBidResponse {
   const db = getMockDb();
   const auction = db.auctions.find((a) => a.id === auctionId);
@@ -362,10 +448,8 @@ export function placeMockBidAsUser(
   }
 
   const now = mockNowMs();
-  if (
-    auction.status !== AuctionStatus.ACTIVE ||
-    Date.parse(auction.endTime) <= now
-  ) {
+  const endMs = Date.parse(auction.endTime);
+  if (auction.status !== AuctionStatus.ACTIVE || endMs <= now) {
     throw mockError("AUCTION_NOT_ACTIVE");
   }
 
@@ -399,12 +483,26 @@ export function placeMockBidAsUser(
     auctionId,
     bidderId,
     amount,
+    isAuto,
     createdAt: nowIso,
   });
 
   auction.currentPrice = amount;
   auction.bidCount += 1;
   auction.highestBidderId = bidderId;
+
+  // Anti-sniping: gia hạn +2 phút nếu đặt giá trong 2 phút cuối
+  let wasExtended = false;
+  if (endMs - now <= ANTI_SNIPE_WINDOW_MS) {
+    if (!auction.originalEndTime) {
+      auction.originalEndTime = auction.endTime;
+    }
+    auction.endTime = dayjs(endMs + ANTI_SNIPE_EXTEND_MS)
+      .tz(VIETNAM_TIMEZONE)
+      .format();
+    auction.extensionCount = (auction.extensionCount ?? 0) + 1;
+    wasExtended = true;
+  }
 
   const newMinNextBid = computeMinNextBid(auction);
   const bidder = db.users.find((u) => u.id === bidderId);
@@ -443,23 +541,146 @@ export function placeMockBidAsUser(
     ),
     startTime: auction.startTime,
     endTime: auction.endTime,
+    extensionCount: auction.extensionCount ?? 0,
+    wasExtended,
     bid: {
       id: bidId,
       amount,
       bidderName: maskedBidder,
       createdAt: nowIso,
+      isAuto,
     },
     createdAt: nowIso,
   });
+
+  resolveCompetingMockAutoBids(auctionId, depth);
+
+  const isNowLeading = auction.highestBidderId === bidderId;
+  const wasAutoOutbid = !isNowLeading && auction.currentPrice > amount;
 
   return {
     bidId,
     auctionId: auction.id,
     amount,
+    submittedAmount: amount,
     currentPrice: auction.currentPrice,
     bidCount: auction.bidCount,
-    minNextBid: newMinNextBid,
+    minNextBid: computeMinNextBid(auction),
+    leading: isNowLeading,
+    wasAutoOutbid,
+    endTime: auction.endTime,
+    extensionCount: auction.extensionCount ?? 0,
+    wasExtended,
+    isAuto,
   };
+}
+
+export function handleGetMyAutoBid(
+  auctionId: number,
+  authHeader?: string
+): AutoBid | null {
+  const user = requireMockAuth(authHeader, [UserRole.USER]);
+  const db = getMockDb();
+  const auction = db.auctions.find((a) => a.id === auctionId);
+  const found = (db.autoBids ?? []).find(
+    (ab) => ab.auctionId === auctionId && ab.userId === user.id
+  );
+  return found ? toAutoBidDto(found, auction) : null;
+}
+
+export function handleUpsertAutoBid(
+  auctionId: number,
+  authHeader: string | undefined,
+  body: Record<string, unknown>
+): AutoBid {
+  const user = requireMockAuth(authHeader, [UserRole.USER]);
+  const db = getMockDb();
+  const auction = db.auctions.find((a) => a.id === auctionId);
+  if (!auction) throw mockError("NOT_FOUND");
+
+  const now = mockNowMs();
+  if (
+    auction.status !== AuctionStatus.ACTIVE ||
+    Date.parse(auction.endTime) <= now
+  ) {
+    throw mockError("AUCTION_NOT_ACTIVE");
+  }
+  if (auction.sellerId === user.id) {
+    throw mockError("SELF_BID_NOT_ALLOWED");
+  }
+
+  const maxAmount = Number(body.maxAmount);
+  const minAllowed =
+    auction.highestBidderId === user.id
+      ? auction.currentPrice
+      : computeMinNextBid(auction);
+
+  if (!Number.isInteger(maxAmount) || maxAmount < minAllowed) {
+    throw mockError(
+      "BID_TOO_LOW",
+      `Giá trần tự động tối thiểu là ${minAllowed.toLocaleString("vi-VN")} ₫`,
+      { minNextBid: minAllowed }
+    );
+  }
+
+  db.autoBids = db.autoBids ?? [];
+  const nowIso = mockNowIso();
+  let record = db.autoBids.find(
+    (ab) => ab.auctionId === auctionId && ab.userId === user.id
+  );
+
+  if (record) {
+    record.maxAmount = maxAmount;
+    record.status = AutoBidStatus.ACTIVE;
+    record.updatedAt = nowIso;
+  } else {
+    const nextId = db.nextIds.autoBid ?? db.autoBids.length + 1;
+    db.nextIds.autoBid = nextId + 1;
+    record = {
+      id: nextId,
+      auctionId,
+      userId: user.id,
+      maxAmount,
+      status: AutoBidStatus.ACTIVE,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    db.autoBids.push(record);
+  }
+  persistMockDb();
+
+  let wasExtended = false;
+  if (auction.highestBidderId !== user.id) {
+    const minNext = computeMinNextBid(auction);
+    if (record.maxAmount >= minNext) {
+      const placed = placeMockBidAsUser(auctionId, user.id, minNext, true, 0);
+      wasExtended = Boolean(placed.wasExtended);
+    }
+  }
+
+  return toAutoBidDto(record, auction, wasExtended);
+}
+
+export function handleCancelAutoBid(
+  auctionId: number,
+  authHeader?: string
+): null {
+  const user = requireMockAuth(authHeader, [UserRole.USER]);
+  const db = getMockDb();
+  const record = (db.autoBids ?? []).find(
+    (ab) =>
+      ab.auctionId === auctionId &&
+      ab.userId === user.id &&
+      ab.status === AutoBidStatus.ACTIVE
+  );
+  if (!record) {
+    throw mockError("NOT_FOUND", "Bạn chưa thiết lập đặt giá tự động cho phiên này.");
+  }
+
+  record.status = AutoBidStatus.CANCELLED;
+  record.updatedAt = mockNowIso();
+  persistMockDb();
+  return null;
 }
 
 export function handlePlaceBid(

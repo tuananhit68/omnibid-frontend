@@ -192,6 +192,19 @@ export const STRIKE_REASON_LABEL: Record<StrikeReason, string> = {
   [StrikeReason.MANUAL_ADMIN]: "Cảnh báo từ quản trị viên",
 };
 
+export const AutoBidStatus = {
+  ACTIVE: "ACTIVE",
+  OUTBID: "OUTBID",
+  CANCELLED: "CANCELLED",
+} as const;
+export type AutoBidStatus = (typeof AutoBidStatus)[keyof typeof AutoBidStatus];
+
+export const AUTO_BID_STATUS_META: Record<AutoBidStatus, StatusMeta> = {
+  [AutoBidStatus.ACTIVE]: { label: "Đang hoạt động", tone: "success" },
+  [AutoBidStatus.OUTBID]: { label: "Đã bị vượt", tone: "warning" },
+  [AutoBidStatus.CANCELLED]: { label: "Đã hủy", tone: "neutral" },
+};
+
 export const ReportStatus = {
   PENDING: "PENDING",
   RESOLVED: "RESOLVED",

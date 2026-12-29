@@ -76,6 +76,8 @@ export interface MockAuction {
   finalPrice: number | null;
   startTime: string;
   endTime: string;
+  originalEndTime?: string | null;
+  extensionCount?: number;
   closedAt: string | null;
   cancelReason: string | null;
   createdAt: string;
@@ -86,7 +88,18 @@ export interface MockBid {
   auctionId: number;
   bidderId: number;
   amount: number;
+  isAuto?: boolean;
   createdAt: string;
+}
+
+export interface MockAutoBid {
+  id: number;
+  auctionId: number;
+  userId: number;
+  maxAmount: number;
+  status: "ACTIVE" | "OUTBID" | "CANCELLED";
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface MockOrder {
@@ -164,6 +177,7 @@ export interface MockDatabase {
     notification: number;
     report: number;
     strike?: number;
+    autoBid?: number;
   };
   users: MockUser[];
   categories: Category[];
@@ -175,6 +189,7 @@ export interface MockDatabase {
   notifications: MockNotification[];
   reports: MockReport[];
   strikes?: MockUserStrike[];
+  autoBids?: MockAutoBid[];
   viewedCategoriesByUser?: Record<string, Record<number, number>>;
 }
 

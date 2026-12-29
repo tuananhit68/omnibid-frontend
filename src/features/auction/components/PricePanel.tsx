@@ -40,8 +40,8 @@ export function PricePanel({
           aria-live="polite"
           aria-atomic="true"
           className={cn(
-            "text-price-xl text-primary-700 tabular rounded-md px-1 -mx-1",
-            flash && "price-flash"
+            "text-price-xl text-primary-700 tabular rounded-md px-1.5 py-0.5 -mx-1.5 transition-all duration-300",
+            flash && "price-flash ring-2 ring-primary-300 bg-primary-50 animate-pulse"
           )}
         >
           {formatMoney(isScheduled ? startPrice : currentPrice)}

@@ -17,7 +17,7 @@ import {
 } from "../icons";
 import { IconButton } from "./IconButton";
 
-export type ToastType = "success" | "error" | "info";
+export type ToastType = "success" | "error" | "info" | "warning";
 
 export interface ToastItem {
   id: string;
@@ -32,6 +32,7 @@ interface ToastContextValue {
   success: (message: ReactNode, title?: string) => string;
   error: (message: ReactNode, title?: string) => string;
   info: (message: ReactNode, title?: string) => string;
+  warning: (message: ReactNode, title?: string) => string;
   dismiss: (id: string) => void;
 }
 
@@ -84,9 +85,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [showToast]
   );
 
+  const warning = useCallback(
+    (message: ReactNode, title?: string) =>
+      showToast({ type: "warning", title, message }),
+    [showToast]
+  );
+
   const contextValue = useMemo(
-    () => ({ showToast, success, error, info, dismiss }),
-    [showToast, success, error, info, dismiss]
+    () => ({ showToast, success, error, info, warning, dismiss }),
+    [showToast, success, error, info, warning, dismiss]
   );
 
   return (
@@ -100,15 +107,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => {
           const isError = toast.type === "error";
           const isSuccess = toast.type === "success";
+          const isWarning = toast.type === "warning";
 
           return (
             <div
               key={toast.id}
-              role={isError ? "alert" : "status"}
+              role={isError || isWarning ? "alert" : "status"}
               className={cn(
                 "pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-md bg-surface transition-all",
                 isError && "border-danger-border bg-danger-bg text-text",
                 isSuccess && "border-success-border bg-success-bg text-text",
+                isWarning && "border-warning-border bg-warning-bg text-text",
                 toast.type === "info" && "border-info-border bg-info-bg text-text"
               )}
             >
@@ -117,6 +126,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   <AlertCircleIcon className="size-5 text-danger" />
                 ) : isSuccess ? (
                   <CheckCircleIcon className="size-5 text-success-strong" />
+                ) : isWarning ? (
+                  <AlertCircleIcon className="size-5 text-warning-strong" />
                 ) : (
                   <InfoIcon className="size-5 text-info" />
                 )}

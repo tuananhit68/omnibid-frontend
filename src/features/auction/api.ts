@@ -1,7 +1,8 @@
-import { apiRequest, apiRequestWithMeta } from "@/lib/api/client";
+import { apiClient, apiRequest, apiRequestWithMeta } from "@/lib/api/client";
 import type {
   AuctionDetail,
   AuctionSummary,
+  AutoBid,
   BidHistoryItem,
   Category,
   MyAuctionItem,
@@ -9,6 +10,7 @@ import type {
   PlaceBidResponse,
   RecommendedAuctionResponse,
 } from "@/lib/api/contract";
+import type { ApiSuccess } from "@/lib/api/types";
 import type {
   AuctionListParams,
   CancelAuctionPayload,
@@ -160,5 +162,37 @@ export async function getRecommendedAuctions(params?: {
     method: "GET",
     url: "/auctions/recommended",
     params: cleanParams,
+  });
+}
+
+export async function getMyAutoBid(auctionId: number): Promise<AutoBid | null> {
+  const response = await apiClient.request<ApiSuccess<AutoBid | null> | "">({
+    method: "GET",
+    url: `/auctions/${auctionId}/auto-bid/me`,
+  });
+  if (response.status === 204 || !response.data) {
+    return null;
+  }
+  if (typeof response.data === "object" && "data" in response.data) {
+    return response.data.data ?? null;
+  }
+  return null;
+}
+
+export async function upsertAutoBid(
+  auctionId: number,
+  maxAmount: number
+): Promise<AutoBid> {
+  return apiRequest<AutoBid>({
+    method: "PUT",
+    url: `/auctions/${auctionId}/auto-bid`,
+    data: { maxAmount },
+  });
+}
+
+export async function cancelAutoBid(auctionId: number): Promise<void> {
+  await apiClient.request({
+    method: "DELETE",
+    url: `/auctions/${auctionId}/auto-bid`,
   });
 }

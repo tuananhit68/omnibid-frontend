@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Clock } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { isApiError } from "@/lib/api/types";
 import { formatProductCategoryLabel } from "@/lib/category";
@@ -37,6 +38,7 @@ import {
   useAuctionRealtime,
 } from "../hooks";
 import type { AuctionDetail, BidHistoryItem, Page } from "../types";
+import { AutoBidPanel } from "./AutoBidPanel";
 import { BidForm } from "./BidForm";
 import { BidHistoryTable } from "./BidHistoryTable";
 import { ImageGallery } from "./ImageGallery";
@@ -61,10 +63,11 @@ export function AuctionDetailClient({
   const { isAuthenticated, isAdmin } = useSession();
   const toast = useToast();
   const [flash, setFlash] = useState(false);
+  const [bidEventSeq, setBidEventSeq] = useState(0);
   const [reportOpen, setReportOpen] = useState(false);
   const [timerExpired, setTimerExpired] = useState(false);
   const [trackedClosingKey, setTrackedClosingKey] = useState<string>(
-    `${auctionId}:${initialAuction?.status ?? ""}`
+    `${auctionId}:${initialAuction?.status ?? ""}:${initialAuction?.endTime ?? ""}`
   );
   const flashTimerRef = useRef<number | null>(null);
   const trackedAuctionIdRef = useRef<number | null>(null);
@@ -78,7 +81,8 @@ export function AuctionDetailClient({
   } = useAuctionDetail(auctionId, initialAuction);
 
   const auctionStatus = detailWrap?.data.status;
-  const closingKey = `${auctionId}:${auctionStatus ?? ""}`;
+  const auctionEndTime = detailWrap?.data.endTime;
+  const closingKey = `${auctionId}:${auctionStatus ?? ""}:${auctionEndTime ?? ""}`;
   if (closingKey !== trackedClosingKey) {
     setTrackedClosingKey(closingKey);
     if (timerExpired) {
@@ -108,16 +112,21 @@ export function AuctionDetailClient({
     if (flashTimerRef.current !== null) {
       window.clearTimeout(flashTimerRef.current);
     }
-    flashTimerRef.current = window.setTimeout(() => setFlash(false), 650);
+    flashTimerRef.current = window.setTimeout(() => setFlash(false), 1500);
   }, []);
 
-  const handleOutbid = useCallback(() => {
-    toast.info("Bạn vừa bị vượt giá");
+  const handleBidEvent = useCallback(() => {
+    setBidEventSeq((prev) => prev + 1);
+  }, []);
+
+  const handleExtended = useCallback(() => {
+    toast.info("Phiên đã được gia hạn thêm 2 phút do có lượt đặt giá mới");
   }, [toast]);
 
   const { showReconnectingBanner } = useAuctionRealtime(auctionId, {
     onBidFlash: triggerFlash,
-    onOutbid: handleOutbid,
+    onBidEvent: handleBidEvent,
+    onExtended: handleExtended,
   });
 
   useEffect(() => {
@@ -253,6 +262,12 @@ export function AuctionDetailClient({
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge statusType="auction" value={auction.status} />
           <ReserveBadge status={auction.reserveStatus} />
+          {(auction.extensionCount ?? 0) > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-warning-border bg-warning-bg px-2.5 py-0.5 text-caption font-medium text-warning-strong tabular">
+              <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>Đã gia hạn phút chót ({auction.extensionCount} lần)</span>
+            </span>
+          )}
           <span className="text-caption text-text-tertiary tabular">
             {formatDisplayCode("AUC", auction.id)}
           </span>
@@ -377,45 +392,91 @@ export function AuctionDetailClient({
                   <span>Đang chốt phiên… Vui lòng chờ hệ thống công bố kết quả.</span>
                 </div>
               ) : !isAuthenticated ? (
-                <div className="space-y-2.5 border-t border-border-subtle pt-4">
-                  <Link
-                    href={loginRedirectHref}
-                    className={getButtonClassName({
-                      variant: "primary",
-                      size: "xl",
-                      className: "w-full",
-                    })}
-                  >
-                    Đăng nhập để đặt giá
-                  </Link>
-                  <p className="text-caption text-text-tertiary text-center">
-                    Lượt đặt giá đã ghi nhận không thể rút.
-                  </p>
-                </div>
-              ) : auction.viewerIsLeading ? (
-                <div className="space-y-2 border-t border-border-subtle pt-4">
-                  <div className="flex items-start gap-2.5 rounded-lg border border-success-border bg-success-bg px-3.5 py-3 text-small text-success-strong">
-                    <CheckCircleIcon className="mt-0.5 size-4 shrink-0" />
-                    <div>
-                      <p className="font-semibold">
-                        Bạn đang dẫn đầu với {formatMoney(auction.currentPrice)}
-                      </p>
-                      <p className="text-caption mt-0.5">
-                        Hệ thống sẽ thông báo nếu có người đặt giá cao hơn.
-                      </p>
-                    </div>
+                <>
+                  <div className="space-y-2.5 border-t border-border-subtle pt-4">
+                    <Link
+                      href={loginRedirectHref}
+                      className={getButtonClassName({
+                        variant: "primary",
+                        size: "xl",
+                        className: "w-full",
+                      })}
+                    >
+                      Đăng nhập để đặt giá
+                    </Link>
+                    <p className="text-caption text-text-tertiary text-center">
+                      Lượt đặt giá đã ghi nhận không thể rút.
+                    </p>
                   </div>
-                  <p className="text-caption text-text-tertiary text-center">
-                    Lượt đặt giá đã ghi nhận không thể rút.
-                  </p>
-                </div>
+                  <AutoBidPanel
+                    auctionId={auction.id}
+                    minNextBid={auction.minNextBid}
+                    currentPrice={auction.currentPrice}
+                    bidIncrement={auction.bidIncrement}
+                    viewerIsLeading={auction.viewerIsLeading}
+                    viewerIsSeller={auction.viewerIsSeller}
+                    isAuthenticated={isAuthenticated}
+                    isAdmin={isAdmin}
+                    auctionStatus={auction.status}
+                    disabled={isClosing}
+                    loginRedirectHref={loginRedirectHref}
+                  />
+                </>
+              ) : auction.viewerIsLeading ? (
+                <>
+                  <div className="space-y-2 border-t border-border-subtle pt-4">
+                    <div className="flex items-start gap-2.5 rounded-lg border border-success-border bg-success-bg px-3.5 py-3 text-small text-success-strong">
+                      <CheckCircleIcon className="mt-0.5 size-4 shrink-0" />
+                      <div>
+                        <p className="font-semibold">
+                          Bạn đang dẫn đầu với {formatMoney(auction.currentPrice)}
+                        </p>
+                        <p className="text-caption mt-0.5">
+                          Hệ thống sẽ thông báo nếu có người đặt giá cao hơn.
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-caption text-text-tertiary text-center">
+                      Lượt đặt giá đã ghi nhận không thể rút.
+                    </p>
+                  </div>
+                  <AutoBidPanel
+                    auctionId={auction.id}
+                    minNextBid={auction.minNextBid}
+                    currentPrice={auction.currentPrice}
+                    bidIncrement={auction.bidIncrement}
+                    viewerIsLeading={auction.viewerIsLeading}
+                    viewerIsSeller={auction.viewerIsSeller}
+                    isAuthenticated={isAuthenticated}
+                    isAdmin={isAdmin}
+                    auctionStatus={auction.status}
+                    disabled={isClosing}
+                    loginRedirectHref={loginRedirectHref}
+                  />
+                </>
               ) : (
-                <BidForm
-                  auctionId={auction.id}
-                  minNextBid={auction.minNextBid}
-                  bidIncrement={auction.bidIncrement}
-                  disabled={isClosing}
-                />
+                <>
+                  <BidForm
+                    auctionId={auction.id}
+                    minNextBid={auction.minNextBid}
+                    bidIncrement={auction.bidIncrement}
+                    disabled={isClosing}
+                    resetSignal={bidEventSeq}
+                  />
+                  <AutoBidPanel
+                    auctionId={auction.id}
+                    minNextBid={auction.minNextBid}
+                    currentPrice={auction.currentPrice}
+                    bidIncrement={auction.bidIncrement}
+                    viewerIsLeading={auction.viewerIsLeading}
+                    viewerIsSeller={auction.viewerIsSeller}
+                    isAuthenticated={isAuthenticated}
+                    isAdmin={isAdmin}
+                    auctionStatus={auction.status}
+                    disabled={isClosing}
+                    loginRedirectHref={loginRedirectHref}
+                  />
+                </>
               )
             ) : auction.status === AuctionStatus.SCHEDULED ? (
               <div className="border-t border-border-subtle pt-4 text-small text-text-secondary">

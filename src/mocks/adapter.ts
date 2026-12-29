@@ -33,16 +33,19 @@ import {
 } from "./handlers/products";
 import {
   handleCancelAuction,
+  handleCancelAutoBid,
   handleCreateAuction,
   handleGetAuctionBids,
   handleGetAuctionDetail,
   handleGetAuctions,
   handleGetMyAuctions,
+  handleGetMyAutoBid,
   handleGetMyBids,
   handleGetRecommendedAuctions,
   handlePlaceBid,
   handleTrackAuctionView,
   handleUpdateAuction,
+  handleUpsertAutoBid,
 } from "./handlers/auctions";
 import { handleCreateReport } from "./handlers/reports";
 import {
@@ -364,6 +367,36 @@ async function routeMockRequest(
       return {
         status: 200,
         data: handleUpdateAuction(auctionId, authHeader, parseJsonBody(config.data)),
+      };
+    }
+  }
+  const auctionAutoBidMeMatch = path.match(/^\/auctions\/(\d+)\/auto-bid\/me$/);
+  if (method === "GET" && auctionAutoBidMeMatch) {
+    const autoBid = handleGetMyAutoBid(
+      Number(auctionAutoBidMeMatch[1]),
+      authHeader
+    );
+    return autoBid
+      ? { status: 200, data: autoBid }
+      : { status: 204, data: null };
+  }
+  const auctionAutoBidMatch = path.match(/^\/auctions\/(\d+)\/auto-bid$/);
+  if (auctionAutoBidMatch) {
+    const auctionId = Number(auctionAutoBidMatch[1]);
+    if (method === "PUT") {
+      return {
+        status: 200,
+        data: handleUpsertAutoBid(
+          auctionId,
+          authHeader,
+          parseJsonBody(config.data)
+        ),
+      };
+    }
+    if (method === "DELETE") {
+      return {
+        status: 204,
+        data: handleCancelAutoBid(auctionId, authHeader),
       };
     }
   }

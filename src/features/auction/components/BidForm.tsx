@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { ApiError } from "@/lib/api/types";
+import { markAutoOutbidNotice } from "@/lib/auction-notice";
 import { formatMoney } from "@/lib/format";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +17,7 @@ export interface BidFormProps {
   minNextBid: number;
   bidIncrement: number;
   disabled?: boolean;
+  resetSignal?: number;
 }
 
 export function BidForm({
@@ -22,12 +25,15 @@ export function BidForm({
   minNextBid,
   bidIncrement,
   disabled = false,
+  resetSignal = 0,
 }: BidFormProps) {
   const toast = useToast();
   const placeBidMutation = usePlaceBid();
   const [amount, setAmount] = useState<number>(minNextBid);
   const [syncedMinNextBid, setSyncedMinNextBid] = useState<number>(minNextBid);
+  const [syncedResetSignal, setSyncedResetSignal] = useState<number>(resetSignal);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [autoOutbidMsg, setAutoOutbidMsg] = useState<string | null>(null);
   const [needsEmailVerify, setNeedsEmailVerify] = useState(false);
 
   if (minNextBid !== syncedMinNextBid) {
@@ -37,12 +43,21 @@ export function BidForm({
     }
   }
 
+  if (resetSignal !== syncedResetSignal) {
+    setSyncedResetSignal(resetSignal);
+    if (errorMsg) {
+      setErrorMsg(null);
+      setNeedsEmailVerify(false);
+    }
+  }
+
   const isDisabled = disabled || placeBidMutation.isPending;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (isDisabled) return;
     setErrorMsg(null);
+    setAutoOutbidMsg(null);
     setNeedsEmailVerify(false);
 
     if (!amount || !Number.isInteger(amount) || amount < minNextBid) {
@@ -54,9 +69,26 @@ export function BidForm({
       { auctionId, amount },
       {
         onSuccess: (res) => {
-          toast.success(`Đặt giá ${formatMoney(res.amount)} thành công.`);
+          const submitted = res.submittedAmount ?? res.amount;
+          const isAutoOutbid =
+            res.wasAutoOutbid === true ||
+            (res.leading === false && res.currentPrice > submitted);
+
           setAmount(res.minNextBid);
           setSyncedMinNextBid(res.minNextBid);
+
+          if (isAutoOutbid) {
+            markAutoOutbidNotice(auctionId);
+            const warningText = `Bạn đã đặt ${formatMoney(submitted)}, nhưng đã bị một lượt đặt giá tự động vượt ngay lên ${formatMoney(res.currentPrice)}.`;
+            setAutoOutbidMsg(warningText);
+            toast.warning(warningText);
+            return;
+          }
+
+          setAutoOutbidMsg(null);
+          toast.success(
+            `Bạn đang dẫn đầu với ${formatMoney(res.currentPrice)}.`
+          );
         },
         onError: (err) => {
           if (err instanceof ApiError) {
@@ -94,6 +126,16 @@ export function BidForm({
       className="space-y-3 border-t border-border-subtle pt-4"
       noValidate
     >
+      {autoOutbidMsg && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg border border-warning-border bg-warning-bg p-3 text-small text-warning-strong"
+        >
+          <AlertTriangle className="mt-0.5 size-4.5 shrink-0" aria-hidden="true" />
+          <span>{autoOutbidMsg}</span>
+        </div>
+      )}
+
       {needsEmailVerify && errorMsg && (
         <div
           role="alert"
@@ -118,6 +160,7 @@ export function BidForm({
         onChange={(val) => {
           setAmount(val);
           if (errorMsg) setErrorMsg(null);
+          if (autoOutbidMsg) setAutoOutbidMsg(null);
           if (needsEmailVerify) setNeedsEmailVerify(false);
         }}
         disabled={isDisabled}
@@ -135,6 +178,7 @@ export function BidForm({
               onClick={() => {
                 setAmount(suggested);
                 if (errorMsg) setErrorMsg(null);
+                if (autoOutbidMsg) setAutoOutbidMsg(null);
               }}
               className="min-h-11 md:min-h-9 rounded-md border border-border-brand bg-surface-subtle px-3 py-1.5 text-caption font-medium text-text transition-colors hover:border-primary-600 hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 tabular disabled:opacity-50"
             >

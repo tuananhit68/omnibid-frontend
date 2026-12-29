@@ -19,15 +19,18 @@ import type {
 } from "@/lib/api/contract";
 import {
   cancelAuction,
+  cancelAutoBid,
   createAuction,
   getAuctionBids,
   getAuctionDetailWithMeta,
   getAuctions,
   getCategories,
   getMyAuctions,
+  getMyAutoBid,
   getRecommendedAuctions,
   placeBid,
   updateAuction,
+  upsertAutoBid,
 } from "./api";
 import type {
   AuctionListParams,
@@ -44,6 +47,7 @@ export const auctionKeys = {
   mine: (params?: MyAuctionsParams) => ["auctions", "mine", params] as const,
   detail: (id: number) => ["auctions", "detail", id] as const,
   bids: (id: number, size = 20) => ["auctions", "bids", id, size] as const,
+  myAutoBid: (id: number) => ["auctions", "auto-bid", id] as const,
   recommended: (params?: { limit?: number; seed?: number; userKey?: string }) =>
     ["auctions", "recommended", params] as const,
   categories: ["categories"] as const,
@@ -206,20 +210,18 @@ export function usePlaceBid() {
   return useMutation({
     mutationFn: (body: PlaceBidRequest) => placeBid(body),
     onSuccess: (res, variables) => {
-      let syncState: "empty" | "stale" | "same" | "advanced" = "empty";
+      const submitted = res.submittedAmount ?? res.amount;
+      const isAutoOutbid =
+        res.wasAutoOutbid === true ||
+        (res.leading === false && res.currentPrice > submitted);
+      const nextLeading =
+        res.leading !== undefined ? res.leading : !isAutoOutbid;
 
       queryClient.setQueryData<{ data: AuctionDetail; serverOffsetMs: number }>(
         auctionKeys.detail(variables.auctionId),
         (prev) => {
-          if (!prev) {
-            syncState = "empty";
-            return prev;
-          }
-          if (res.bidCount < prev.data.bidCount) {
-            syncState = "stale";
-            return prev;
-          }
-          syncState = res.bidCount === prev.data.bidCount ? "same" : "advanced";
+          if (!prev) return prev;
+          if (res.bidCount < prev.data.bidCount) return prev;
           return {
             ...prev,
             data: {
@@ -227,41 +229,74 @@ export function usePlaceBid() {
               currentPrice: res.currentPrice,
               bidCount: res.bidCount,
               minNextBid: res.minNextBid,
-              viewerIsLeading: true,
+              endTime: res.endTime ?? prev.data.endTime,
+              extensionCount:
+                res.extensionCount !== undefined
+                  ? res.extensionCount
+                  : prev.data.extensionCount,
+              viewerIsLeading: nextLeading,
             },
           };
         }
       );
 
-      if (syncState === "empty" || syncState === "advanced") {
-        queryClient.invalidateQueries({
-          queryKey: auctionKeys.detail(variables.auctionId),
-        });
-      }
-
-      const bidsQueries = queryClient.getQueriesData<
-        InfiniteData<Page<BidHistoryItem>>
-      >({
+      void queryClient.invalidateQueries({
+        queryKey: auctionKeys.detail(variables.auctionId),
+      });
+      void queryClient.invalidateQueries({
         queryKey: ["auctions", "bids", variables.auctionId],
       });
-      const bidAlreadyCached = bidsQueries.some(([, data]) =>
-        data?.pages.some((page) =>
-          page.content.some((item) => item.id === res.bidId)
-        )
-      );
+      void queryClient.invalidateQueries({
+        queryKey: auctionKeys.myAutoBid(variables.auctionId),
+      });
+    },
+  });
+}
 
-      if (!bidAlreadyCached) {
-        queryClient.invalidateQueries({
-          queryKey: ["auctions", "bids", variables.auctionId],
-        });
-      }
+export function useMyAutoBid(auctionId: number, enabled = true) {
+  return useQuery({
+    queryKey: auctionKeys.myAutoBid(auctionId),
+    queryFn: () => getMyAutoBid(auctionId),
+    enabled: enabled && auctionId > 0,
+    staleTime: 0,
+  });
+}
+
+export function useUpsertAutoBid(auctionId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (maxAmount: number) => upsertAutoBid(auctionId, maxAmount),
+    onSuccess: (autoBid) => {
+      queryClient.setQueryData(auctionKeys.myAutoBid(auctionId), autoBid);
+      void queryClient.invalidateQueries({
+        queryKey: auctionKeys.detail(auctionId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["auctions", "bids", auctionId],
+      });
+    },
+  });
+}
+
+export function useCancelAutoBid(auctionId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => cancelAutoBid(auctionId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: auctionKeys.myAutoBid(auctionId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: auctionKeys.detail(auctionId),
+      });
     },
   });
 }
 
 export interface UseAuctionRealtimeCallbacks {
   onBidFlash?: () => void;
-  onOutbid?: (event: AuctionEvent) => void;
+  onBidEvent?: (event: AuctionEvent) => void;
+  onExtended?: (event: AuctionEvent) => void;
 }
 
 /**
@@ -280,7 +315,7 @@ export function useAuctionRealtime(
   const handleEvent = useCallback(
     (event: AuctionEvent) => {
       if (event.type === "BID_PLACED") {
-        let wasOutbid = false;
+        let wasExtended = Boolean(event.wasExtended);
         let accepted = false;
         let isNewer = false;
 
@@ -294,9 +329,22 @@ export function useAuctionRealtime(
             accepted = true;
             isNewer = isNewerBid;
 
-            if (isNewerBid && prev.data.viewerIsLeading) {
-              wasOutbid = true;
+            const prevEndMs = Date.parse(prev.data.endTime);
+            const nextEndMs = Date.parse(event.endTime);
+            if (
+              !Number.isNaN(prevEndMs) &&
+              !Number.isNaN(nextEndMs) &&
+              nextEndMs > prevEndMs
+            ) {
+              wasExtended = true;
             }
+
+            const nextExtensionCount =
+              event.extensionCount !== undefined
+                ? event.extensionCount
+                : wasExtended
+                  ? (prev.data.extensionCount ?? 0) + 1
+                  : prev.data.extensionCount;
 
             return {
               ...prev,
@@ -308,7 +356,8 @@ export function useAuctionRealtime(
                 bidCount: event.bidCount,
                 highestBidderName: event.highestBidderName,
                 reserveStatus: event.reserveStatus,
-                viewerIsLeading: isNewerBid ? false : prev.data.viewerIsLeading,
+                endTime: event.endTime || prev.data.endTime,
+                extensionCount: nextExtensionCount,
               },
             };
           }
@@ -340,11 +389,23 @@ export function useAuctionRealtime(
           );
         }
 
+        // Luôn refetch nguồn sự thật từ server (viewerIsLeading, myAutoBid, bidHistory)
+        void queryClient.invalidateQueries({
+          queryKey: auctionKeys.detail(auctionId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: auctionKeys.myAutoBid(auctionId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["auctions", "bids", auctionId],
+        });
+
         if (isNewer) {
           callbacksRef.current.onBidFlash?.();
         }
-        if (wasOutbid) {
-          callbacksRef.current.onOutbid?.(event);
+        callbacksRef.current.onBidEvent?.(event);
+        if (wasExtended) {
+          callbacksRef.current.onExtended?.(event);
         }
         return;
       }
@@ -366,10 +427,17 @@ export function useAuctionRealtime(
               reserveStatus: event.reserveStatus,
               startTime: event.startTime,
               endTime: event.endTime,
+              extensionCount:
+                event.extensionCount !== undefined
+                  ? event.extensionCount
+                  : prev.data.extensionCount,
             },
           };
         }
       );
+      void queryClient.invalidateQueries({
+        queryKey: auctionKeys.myAutoBid(auctionId),
+      });
 
       queryClient.invalidateQueries({
         queryKey: auctionKeys.detail(auctionId),
