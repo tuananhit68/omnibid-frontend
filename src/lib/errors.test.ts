@@ -12,7 +12,7 @@ describe("ERROR_CODES and ERROR_MESSAGES", () => {
     const codes = ERROR_CODES;
 
     // Act & Assert
-    expect(codes).toHaveLength(35);
+    expect(codes).toHaveLength(44);
     for (const code of codes) {
       expect(typeof ERROR_MESSAGES[code]).toBe("string");
       expect(ERROR_MESSAGES[code].trim().length).toBeGreaterThan(0);

@@ -28,6 +28,10 @@ import {
   UserRole,
   UserStatus,
 } from "@/types/enums";
+import {
+  isOtherCategory,
+  sortCategoriesOtherLast,
+} from "@/lib/category";
 import { requireMockAuth } from "../auth";
 import { getMockDb, maskBidderName, mockNowIso, persistMockDb } from "../db";
 import { mockError } from "../errors";
@@ -41,6 +45,7 @@ import {
   type MockUser,
 } from "../seed";
 import { publishAuctionEvent } from "../ws-bus";
+import { computeCategoryActiveAuctionCount } from "./categories";
 
 // --------------------------------------------------
 // Helpers
@@ -187,6 +192,7 @@ function toAdminProductItem(product: MockProduct): AdminProductItem {
     title: product.title,
     categoryId: product.categoryId,
     categoryName: category?.name ?? "Khác",
+    customCategoryName: product.customCategoryName ?? null,
     condition: product.condition,
     status: product.status,
     primaryImageUrl: primaryImage,
@@ -211,6 +217,7 @@ function toAdminProductDetail(product: MockProduct): AdminProductDetail {
     id: product.id,
     categoryId: product.categoryId,
     categoryName: category?.name ?? "Khác",
+    customCategoryName: product.customCategoryName ?? null,
     title: product.title,
     description: product.description,
     condition: product.condition,
@@ -243,6 +250,7 @@ function toAdminAuctionItem(auction: MockAuction): AdminAuctionItem {
     primaryImageUrl: primaryImage,
     categoryId: category?.id ?? product?.categoryId ?? 0,
     categoryName: category?.name ?? "Khác",
+    customCategoryName: product?.customCategoryName ?? null,
     status: auction.status,
     startPrice: auction.startPrice,
     currentPrice: auction.currentPrice,
@@ -287,6 +295,7 @@ function toAdminAuctionDetail(auction: MockAuction): AdminAuctionDetail {
     primaryImageUrl: primaryImage,
     categoryId: category?.id ?? product?.categoryId ?? 0,
     categoryName: category?.name ?? "Khác",
+    customCategoryName: product?.customCategoryName ?? null,
     status: auction.status,
     startPrice: auction.startPrice,
     currentPrice: auction.currentPrice,
@@ -488,12 +497,21 @@ function toAdminCategory(category: {
   name: string;
   slug: string;
   icon: string | null;
+  isSystem?: boolean;
+  parentId?: number | null;
+  displayOrder?: number;
 }): AdminCategory {
   const db = getMockDb();
   const productCount = db.products.filter((p) => p.categoryId === category.id).length;
+  const childCount = db.categories.filter((c) => c.parentId === category.id).length;
   return {
     ...category,
+    isSystem: Boolean(category.isSystem),
+    parentId: category.parentId ?? null,
+    displayOrder: category.displayOrder ?? 0,
+    activeAuctionCount: computeCategoryActiveAuctionCount(category.id),
     productCount,
+    childCount,
   };
 }
 
@@ -696,8 +714,11 @@ export function handleAdminGetProducts(
     if (keyword) {
       const seller = db.users.find((u) => u.id === p.sellerId);
       const matchTitle = p.title.toLowerCase().includes(keyword);
+      const matchCustomCat = (p.customCategoryName ?? "")
+        .toLowerCase()
+        .includes(keyword);
       const matchSeller = seller?.fullName.toLowerCase().includes(keyword) ?? false;
-      if (!matchTitle && !matchSeller) return false;
+      if (!matchTitle && !matchCustomCat && !matchSeller) return false;
     }
     if (categoryIdParam && p.categoryId !== Number(categoryIdParam)) return false;
     if (status && p.status !== status) return false;
@@ -1193,6 +1214,7 @@ export function handleAdminGetCategories(
     return a.name.localeCompare(b.name, "vi");
   });
 
+  list = sortCategoriesOtherLast(list);
   return paginate(list.map(toAdminCategory), page, size);
 }
 
@@ -1209,6 +1231,27 @@ export function handleAdminCreateCategory(
     typeof body.icon === "string" && body.icon.trim().length > 0
       ? body.icon.trim().toLowerCase()
       : null;
+  const parentId =
+    body.parentId !== undefined && body.parentId !== null && body.parentId !== ""
+      ? Number(body.parentId)
+      : null;
+  const displayOrder =
+    typeof body.displayOrder === "number" && Number.isFinite(body.displayOrder)
+      ? Math.max(0, Math.floor(body.displayOrder))
+      : 0;
+
+  if (parentId !== null) {
+    const parent = db.categories.find((c) => c.id === parentId);
+    if (!parent) {
+      throw mockError("CATEGORY_INVALID_PARENT");
+    }
+    if (isOtherCategory(parent)) {
+      throw mockError("SYSTEM_CATEGORY_HIERARCHY_NOT_ALLOWED");
+    }
+    if (parent.parentId != null) {
+      throw mockError("CATEGORY_MAX_DEPTH_EXCEEDED");
+    }
+  }
 
   const fields: Record<string, string> = {};
   if (!name) fields.name = "Vui lòng nhập tên danh mục.";
@@ -1230,6 +1273,9 @@ export function handleAdminCreateCategory(
     name,
     slug,
     icon,
+    isSystem: false,
+    parentId,
+    displayOrder,
   };
   db.categories.push(created);
   persistMockDb();
@@ -1250,26 +1296,69 @@ export function handleAdminUpdateCategory(
     throw mockError("NOT_FOUND", "Không tìm thấy danh mục.");
   }
 
+  const isSystem = isOtherCategory(category);
   const name = typeof body.name === "string" ? body.name.trim() : "";
-  const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
+  const hasSlugField =
+    body.slug !== undefined && body.slug !== null && String(body.slug).trim() !== "";
+  const slug = hasSlugField
+    ? String(body.slug).trim().toLowerCase()
+    : category.slug;
   const icon =
     typeof body.icon === "string" && body.icon.trim().length > 0
       ? body.icon.trim().toLowerCase()
       : null;
+  const hasParentField = Object.prototype.hasOwnProperty.call(body, "parentId");
+  const nextParentId = hasParentField
+    ? body.parentId !== null && body.parentId !== ""
+      ? Number(body.parentId)
+      : null
+    : (category.parentId ?? null);
+  const displayOrder =
+    typeof body.displayOrder === "number" && Number.isFinite(body.displayOrder)
+      ? Math.max(0, Math.floor(body.displayOrder))
+      : (category.displayOrder ?? 0);
+
+  if (isSystem && hasSlugField && slug !== category.slug) {
+    throw mockError("SYSTEM_CATEGORY_SLUG_IMMUTABLE");
+  }
+  if (isSystem && nextParentId !== null) {
+    throw mockError("SYSTEM_CATEGORY_HIERARCHY_NOT_ALLOWED");
+  }
+  if (!isSystem && nextParentId !== null) {
+    if (nextParentId === categoryId) {
+      throw mockError("CATEGORY_INVALID_PARENT");
+    }
+    const hasOwnChildren = db.categories.some((c) => c.parentId === categoryId);
+    if (hasOwnChildren) {
+      throw mockError("CATEGORY_INVALID_PARENT");
+    }
+    const parent = db.categories.find((c) => c.id === nextParentId);
+    if (!parent) {
+      throw mockError("CATEGORY_INVALID_PARENT");
+    }
+    if (isOtherCategory(parent)) {
+      throw mockError("SYSTEM_CATEGORY_HIERARCHY_NOT_ALLOWED");
+    }
+    if (parent.parentId != null) {
+      throw mockError("CATEGORY_MAX_DEPTH_EXCEEDED");
+    }
+  }
 
   const fields: Record<string, string> = {};
   if (!name) fields.name = "Vui lòng nhập tên danh mục.";
   else if (name.length > 100) fields.name = "Tên danh mục tối đa 100 ký tự.";
 
-  if (!slug) fields.slug = "Vui lòng nhập slug danh mục.";
-  else if (!SLUG_REGEX.test(slug)) {
-    fields.slug = "Slug chỉ gồm chữ thường không dấu, số và dấu gạch ngang.";
-  } else if (
-    db.categories.some(
-      (c) => c.id !== categoryId && c.slug.toLowerCase() === slug
-    )
-  ) {
-    fields.slug = "Slug này đã tồn tại.";
+  if (!isSystem) {
+    if (!slug) fields.slug = "Vui lòng nhập slug danh mục.";
+    else if (!SLUG_REGEX.test(slug)) {
+      fields.slug = "Slug chỉ gồm chữ thường không dấu, số và dấu gạch ngang.";
+    } else if (
+      db.categories.some(
+        (c) => c.id !== categoryId && c.slug.toLowerCase() === slug
+      )
+    ) {
+      fields.slug = "Slug này đã tồn tại.";
+    }
   }
 
   if (Object.keys(fields).length > 0) {
@@ -1277,8 +1366,12 @@ export function handleAdminUpdateCategory(
   }
 
   category.name = name;
-  category.slug = slug;
+  if (!isSystem) {
+    category.slug = slug;
+    category.parentId = nextParentId;
+  }
   category.icon = icon;
+  category.displayOrder = displayOrder;
   persistMockDb();
 
   return toAdminCategory(category);
@@ -1294,6 +1387,15 @@ export function handleAdminDeleteCategory(
   const idx = db.categories.findIndex((c) => c.id === categoryId);
   if (idx === -1) {
     throw mockError("NOT_FOUND", "Không tìm thấy danh mục.");
+  }
+
+  if (isOtherCategory(db.categories[idx])) {
+    throw mockError("SYSTEM_CATEGORY_CANNOT_BE_DELETED");
+  }
+
+  const hasChildren = db.categories.some((c) => c.parentId === categoryId);
+  if (hasChildren) {
+    throw mockError("CATEGORY_HAS_CHILDREN");
   }
 
   const inUse = db.products.some((p) => p.categoryId === categoryId);

@@ -43,6 +43,7 @@ function toAuctionSummary(auction: MockAuction): AuctionSummary {
     primaryImageUrl: primaryImage,
     categoryId: category?.id ?? product?.categoryId ?? 0,
     categoryName: category?.name ?? "Khác",
+    customCategoryName: product?.customCategoryName ?? null,
     status: auction.status,
     startPrice: auction.startPrice,
     currentPrice: auction.currentPrice,
@@ -81,11 +82,24 @@ export function handleGetAuctions(params: URLSearchParams): Page<AuctionSummary>
     const product = db.products.find((p) => p.id === a.productId);
     if (!product || product.status === ProductStatus.HIDDEN) return false;
 
-    if (keyword && !product.title.toLowerCase().includes(keyword)) {
+    if (
+      keyword &&
+      !product.title.toLowerCase().includes(keyword) &&
+      !(product.customCategoryName ?? "").toLowerCase().includes(keyword)
+    ) {
       return false;
     }
-    if (categoryIdParam && product.categoryId !== Number(categoryIdParam)) {
-      return false;
+    if (categoryIdParam) {
+      const targetCatId = Number(categoryIdParam);
+      const allowedCatIds = new Set<number>([targetCatId]);
+      for (const cat of db.categories) {
+        if (cat.parentId === targetCatId) {
+          allowedCatIds.add(cat.id);
+        }
+      }
+      if (!allowedCatIds.has(product.categoryId)) {
+        return false;
+      }
     }
     if (minPriceParam && a.currentPrice < Number(minPriceParam)) {
       return false;

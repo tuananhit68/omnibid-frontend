@@ -1,5 +1,10 @@
 import type { Page, Product, ProductImage, ProductListItem } from "@/lib/api/contract";
 import {
+  isLeafCategory,
+  isOtherCategory,
+  normalizeCustomCategoryName,
+} from "@/lib/category";
+import {
   AuctionStatus,
   ProductCondition,
   ProductStatus,
@@ -45,6 +50,7 @@ export function toProductListItem(product: MockProduct): ProductListItem {
     title: product.title,
     categoryId: product.categoryId,
     categoryName: category?.name ?? "Khác",
+    customCategoryName: product.customCategoryName ?? null,
     condition: product.condition,
     status: product.status,
     primaryImageUrl: primaryImage,
@@ -103,9 +109,11 @@ function validateProductFields(
 
   if (!partial || body.categoryId !== undefined) {
     const categoryId = Number(body.categoryId);
-    const exists = db.categories.some((c) => c.id === categoryId);
-    if (!Number.isInteger(categoryId) || !exists) {
+    const matched = db.categories.find((c) => c.id === categoryId);
+    if (!Number.isInteger(categoryId) || !matched) {
       fields.categoryId = "Danh mục không hợp lệ";
+    } else if (!isLeafCategory(matched, db.categories)) {
+      throw mockError("CATEGORY_NOT_LEAF");
     } else {
       result.categoryId = categoryId;
     }
@@ -125,6 +133,57 @@ function validateProductFields(
   }
 
   return result;
+}
+
+function resolveValidatedCustomCategoryName(
+  categoryId: number,
+  body: Record<string, unknown>,
+  existingCustomName?: string | null,
+  partial = false
+): string | null {
+  const db = getMockDb();
+  const category = db.categories.find((c) => c.id === categoryId);
+  if (!isOtherCategory(category)) {
+    return null;
+  }
+
+  const hasIncomingField = Object.prototype.hasOwnProperty.call(
+    body,
+    "customCategoryName"
+  );
+  const rawCandidate =
+    partial && !hasIncomingField
+      ? existingCustomName
+      : typeof body.customCategoryName === "string"
+        ? body.customCategoryName
+        : null;
+  const normalized = normalizeCustomCategoryName(rawCandidate);
+
+  if (!normalized) {
+    throw mockError(
+      "CUSTOM_CATEGORY_NAME_REQUIRED",
+      "Vui lòng nhập tên loại sản phẩm cụ thể khi chọn danh mục Khác",
+      {
+        fields: {
+          customCategoryName:
+            "Vui lòng nhập tên loại sản phẩm cụ thể khi chọn danh mục Khác",
+        },
+      }
+    );
+  }
+  if (normalized.length < 2 || normalized.length > 100) {
+    throw mockError(
+      "INVALID_CUSTOM_CATEGORY_NAME",
+      "Tên loại sản phẩm cụ thể phải từ 2 đến 100 ký tự",
+      {
+        fields: {
+          customCategoryName:
+            "Tên loại sản phẩm cụ thể phải từ 2 đến 100 ký tự",
+        },
+      }
+    );
+  }
+  return normalized;
 }
 
 async function parseMultipartProductJson(formData: FormData): Promise<Record<string, unknown>> {
@@ -178,7 +237,13 @@ export function handleGetMyProducts(
   let list = db.products.filter((p) => {
     if (p.sellerId !== user.id) return false;
     if (statusParam && p.status !== statusParam) return false;
-    if (keyword && !p.title.toLowerCase().includes(keyword)) return false;
+    if (
+      keyword &&
+      !p.title.toLowerCase().includes(keyword) &&
+      !(p.customCategoryName ?? "").toLowerCase().includes(keyword)
+    ) {
+      return false;
+    }
     return true;
   });
 
@@ -222,6 +287,12 @@ export async function handleCreateProduct(
 
   const body = await parseMultipartProductJson(formData);
   const validated = validateProductFields(body, false);
+  const customCategoryName = resolveValidatedCustomCategoryName(
+    validated.categoryId!,
+    body,
+    null,
+    false
+  );
 
   const files = extractFiles(formData);
   if (files.length < 1 || files.length > 5) {
@@ -250,6 +321,7 @@ export async function handleCreateProduct(
     id: productId,
     sellerId: user.id,
     categoryId: validated.categoryId!,
+    customCategoryName,
     title: validated.title!,
     description: validated.description!,
     condition: validated.condition!,
@@ -280,9 +352,17 @@ export function handleUpdateProduct(
   }
 
   const validated = validateProductFields(body, true);
+  const nextCategoryId = validated.categoryId ?? product.categoryId;
+  const nextCustomCategoryName = resolveValidatedCustomCategoryName(
+    nextCategoryId,
+    body,
+    product.customCategoryName,
+    true
+  );
   if (validated.title !== undefined) product.title = validated.title;
   if (validated.description !== undefined) product.description = validated.description;
   if (validated.categoryId !== undefined) product.categoryId = validated.categoryId;
+  product.customCategoryName = nextCustomCategoryName;
   if (validated.condition !== undefined) product.condition = validated.condition;
   product.updatedAt = mockNowIso();
 

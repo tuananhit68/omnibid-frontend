@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
@@ -32,6 +32,11 @@ import {
 import { ApiError } from "@/lib/api/types";
 import type { Category, Product, ProductImage } from "@/lib/api/contract";
 import { useCategories } from "@/features/auction/hooks";
+import {
+  buildCategoryTree,
+  isOtherCategory,
+  normalizeCustomCategoryName,
+} from "@/lib/category";
 import { formatDisplayCode } from "@/lib/format";
 import {
   PRODUCT_CONDITION_LABEL,
@@ -46,7 +51,10 @@ import {
   useProductDetail,
   useUpdateProduct,
 } from "../hooks";
-import { productFormSchema, type ProductFormValues } from "../schemas";
+import {
+  createProductFormSchema,
+  type ProductFormValues,
+} from "../schemas";
 
 const CONDITION_OPTIONS = Object.values(ProductCondition).map((cond) => ({
   value: cond,
@@ -89,26 +97,75 @@ function ProductCreateForm({ categories }: ProductCreateFormProps) {
   const [needsEmailVerify, setNeedsEmailVerify] = useState(false);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
 
+  const categoryTree = useMemo(
+    () => buildCategoryTree(categories),
+    [categories]
+  );
+
+  const initialParent = categoryTree[0];
+  const initialLeafId =
+    initialParent && initialParent.children.length > 0
+      ? initialParent.children[0].id
+      : initialParent?.id ?? 0;
+
+  const [selectedParentId, setSelectedParentId] = useState<number>(
+    initialParent?.id ?? 0
+  );
+
+  const formSchema = useMemo(
+    () => createProductFormSchema(categories),
+    [categories]
+  );
+
   const {
     register,
     handleSubmit,
     control,
     setError,
+    setValue,
+    clearErrors,
     formState: { errors },
   } = useForm<ProductFormValues>({
-    resolver: zodResolver(productFormSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       title: "",
-      categoryId: categories[0]?.id ?? 0,
+      categoryId: initialLeafId,
+      customCategoryName: "",
       condition: ProductCondition.LIKE_NEW,
       description: "",
     },
   });
 
   const selectedCategoryId = useWatch({ control, name: "categoryId" });
+  const customCategoryValue = useWatch({ control, name: "customCategoryName" });
+  const activeParent =
+    categoryTree.find((p) => p.id === selectedParentId) ?? categoryTree[0];
   const selectedCategory = categories.find(
     (c) => c.id === Number(selectedCategoryId)
   );
+  const isOtherSelected = isOtherCategory(selectedCategory);
+  const hasChildCategories = Boolean(
+    activeParent && activeParent.children.length > 0
+  );
+
+  const handleParentChange = (nextParentId: number) => {
+    setSelectedParentId(nextParentId);
+    const nextParent = categoryTree.find((p) => p.id === nextParentId);
+    if (!nextParent) return;
+
+    const nextCategoryId =
+      nextParent.children.length > 0 ? nextParent.children[0].id : nextParent.id;
+    setValue("categoryId", nextCategoryId, {
+      shouldValidate: false,
+      shouldDirty: true,
+    });
+    clearErrors("categoryId");
+
+    if (!isOtherCategory(nextParent)) {
+      setValue("customCategoryName", "", { shouldValidate: false });
+      clearErrors("customCategoryName");
+    }
+  };
 
   const onSubmit = async (values: ProductFormValues) => {
     setSubmitError(null);
@@ -131,6 +188,9 @@ function ProductCreateForm({ categories }: ProductCreateFormProps) {
           title: values.title,
           description: values.description,
           categoryId: values.categoryId,
+          customCategoryName: isOtherSelected
+            ? normalizeCustomCategoryName(values.customCategoryName)
+            : null,
           condition: values.condition,
         },
         files,
@@ -156,12 +216,22 @@ function ProductCreateForm({ categories }: ProductCreateFormProps) {
             if (
               field === "title" ||
               field === "categoryId" ||
+              field === "customCategoryName" ||
               field === "condition" ||
               field === "description"
             ) {
               setError(field, { message: msg });
             }
           }
+        }
+        if (
+          err.code === "CUSTOM_CATEGORY_NAME_REQUIRED" ||
+          err.code === "INVALID_CUSTOM_CATEGORY_NAME"
+        ) {
+          if (!err.fieldErrors?.customCategoryName) {
+            setError("customCategoryName", { message: err.message });
+          }
+          return;
         }
         if (
           err.code === "INVALID_IMAGE" ||
@@ -219,22 +289,67 @@ function ProductCreateForm({ categories }: ProductCreateFormProps) {
 
             <div className="space-y-1.5">
               <Select
-                label="Danh mục"
+                label="Nhóm danh mục"
                 required
-                error={errors.categoryId?.message}
-                disabled={createMutation.isPending || categories.length === 0}
-                options={categories.map((c) => ({ value: c.id, label: c.name }))}
-                {...register("categoryId", { valueAsNumber: true })}
+                disabled={createMutation.isPending || categoryTree.length === 0}
+                value={selectedParentId || ""}
+                options={categoryTree.map((p) => ({
+                  value: p.id,
+                  label: p.name,
+                }))}
+                onChange={(e) => handleParentChange(Number(e.target.value))}
               />
-              {selectedCategory && (
+              {activeParent && (
                 <div className="flex items-center gap-2 text-caption text-text-secondary">
                   <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-                    <CategoryIcon name={selectedCategory.icon} className="size-3.5" />
+                    <CategoryIcon
+                      name={activeParent.icon || activeParent.slug}
+                      className="size-3.5"
+                    />
                   </span>
-                  <span>Biểu tượng danh mục: {selectedCategory.name}</span>
+                  <span>
+                    {hasChildCategories && selectedCategory
+                      ? `${activeParent.name} · ${selectedCategory.name}`
+                      : activeParent.name}
+                  </span>
                 </div>
               )}
             </div>
+
+            {hasChildCategories && activeParent && (
+              <Select
+                label="Danh mục cụ thể"
+                required
+                error={errors.categoryId?.message}
+                disabled={createMutation.isPending}
+                value={selectedCategoryId || ""}
+                options={activeParent.children.map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                }))}
+                onChange={(e) => {
+                  setValue("categoryId", Number(e.target.value), {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  });
+                }}
+              />
+            )}
+
+            {isOtherSelected && (
+              <div className="md:col-span-2 space-y-1">
+                <Input
+                  label="Tên loại sản phẩm cụ thể"
+                  required
+                  maxLength={100}
+                  placeholder="Đàn hạc cổ, tượng đồng sưu tầm..."
+                  hint={`Từ 2 đến 100 ký tự (${normalizeCustomCategoryName(customCategoryValue).length}/100)`}
+                  error={errors.customCategoryName?.message}
+                  disabled={createMutation.isPending}
+                  {...register("customCategoryName")}
+                />
+              </div>
+            )}
 
             <Select
               label="Tình trạng"
@@ -328,34 +443,105 @@ function ProductEditForm({ product, categories, onRefresh }: ProductEditFormProp
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [deleteImageTarget, setDeleteImageTarget] = useState<ProductImage | null>(null);
 
+  const categoryTree = useMemo(
+    () => buildCategoryTree(categories),
+    [categories]
+  );
+
+  const initialEditParentId = useMemo(() => {
+    const currentCat = categories.find((c) => c.id === product.categoryId);
+    if (currentCat?.parentId != null) return currentCat.parentId;
+    if (currentCat) return currentCat.id;
+    return categoryTree[0]?.id ?? 0;
+  }, [categories, categoryTree, product.categoryId]);
+
+  const [selectedParentId, setSelectedParentId] =
+    useState<number>(initialEditParentId);
+
+  const editFormSchema = useMemo(
+    () => createProductFormSchema(categories),
+    [categories]
+  );
+
   const {
     register,
     handleSubmit,
     control,
     setError,
+    setValue,
+    clearErrors,
     formState: { errors, isDirty },
   } = useForm<ProductFormValues>({
-    resolver: zodResolver(productFormSchema),
+    resolver: zodResolver(editFormSchema),
     defaultValues: {
       title: product.title,
       categoryId: product.categoryId,
+      customCategoryName: product.customCategoryName ?? "",
       condition: product.condition,
       description: product.description,
     },
   });
 
   const selectedCategoryId = useWatch({ control, name: "categoryId" });
+  const customCategoryValue = useWatch({ control, name: "customCategoryName" });
+  const activeParent =
+    categoryTree.find((p) => p.id === selectedParentId) ?? categoryTree[0];
   const selectedCategory = categories.find(
     (c) => c.id === Number(selectedCategoryId)
   );
+  const isOtherSelected = isOtherCategory(selectedCategory);
+  const hasChildCategories = Boolean(
+    activeParent && activeParent.children.length > 0
+  );
+
+  const handleEditParentChange = (nextParentId: number) => {
+    setSelectedParentId(nextParentId);
+    const nextParent = categoryTree.find((p) => p.id === nextParentId);
+    if (!nextParent) return;
+
+    const nextCategoryId =
+      nextParent.children.length > 0 ? nextParent.children[0].id : nextParent.id;
+    setValue("categoryId", nextCategoryId, {
+      shouldValidate: false,
+      shouldDirty: true,
+    });
+    clearErrors("categoryId");
+
+    if (!isOtherCategory(nextParent)) {
+      setValue("customCategoryName", "", {
+        shouldValidate: false,
+        shouldDirty: true,
+      });
+      clearErrors("customCategoryName");
+    }
+  };
 
   const onSubmitInfo = async (values: ProductFormValues) => {
     setSubmitError(null);
     setNeedsEmailVerify(false);
     try {
+      const normalizedCustom = normalizeCustomCategoryName(
+        values.customCategoryName
+      );
+      const originalCustom = normalizeCustomCategoryName(
+        product.customCategoryName
+      );
+      const payload = {
+        title: values.title,
+        description: values.description,
+        categoryId: values.categoryId,
+        condition: values.condition,
+        ...(!isOtherSelected
+          ? { customCategoryName: null }
+          : normalizedCustom && normalizedCustom !== originalCustom
+            ? { customCategoryName: normalizedCustom }
+            : !originalCustom && normalizedCustom
+              ? { customCategoryName: normalizedCustom }
+              : {}),
+      };
       await updateMutation.mutateAsync({
         id: product.id,
-        payload: values,
+        payload,
       });
       toast.success("Đã lưu thay đổi thông tin sản phẩm.", "Cập nhật thành công");
     } catch (err) {
@@ -372,12 +558,22 @@ function ProductEditForm({ product, categories, onRefresh }: ProductEditFormProp
             if (
               field === "title" ||
               field === "categoryId" ||
+              field === "customCategoryName" ||
               field === "condition" ||
               field === "description"
             ) {
               setError(field, { message: msg });
             }
           }
+        }
+        if (
+          err.code === "CUSTOM_CATEGORY_NAME_REQUIRED" ||
+          err.code === "INVALID_CUSTOM_CATEGORY_NAME"
+        ) {
+          if (!err.fieldErrors?.customCategoryName) {
+            setError("customCategoryName", { message: err.message });
+          }
+          return;
         }
         setSubmitError(err.message);
         if (err.code === "PRODUCT_NOT_EDITABLE") {
@@ -549,22 +745,69 @@ function ProductEditForm({ product, categories, onRefresh }: ProductEditFormProp
 
               <div className="space-y-1.5">
                 <Select
-                  label="Danh mục"
+                  label="Nhóm danh mục"
                   required
-                  error={errors.categoryId?.message}
-                  disabled={updateMutation.isPending || categories.length === 0}
-                  options={categories.map((c) => ({ value: c.id, label: c.name }))}
-                  {...register("categoryId", { valueAsNumber: true })}
+                  disabled={updateMutation.isPending || categoryTree.length === 0}
+                  value={selectedParentId || ""}
+                  options={categoryTree.map((p) => ({
+                    value: p.id,
+                    label: p.name,
+                  }))}
+                  onChange={(e) =>
+                    handleEditParentChange(Number(e.target.value))
+                  }
                 />
-                {selectedCategory && (
+                {activeParent && (
                   <div className="flex items-center gap-2 text-caption text-text-secondary">
                     <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-                      <CategoryIcon name={selectedCategory.icon} className="size-3.5" />
+                      <CategoryIcon
+                        name={activeParent.icon || activeParent.slug}
+                        className="size-3.5"
+                      />
                     </span>
-                    <span>Biểu tượng danh mục: {selectedCategory.name}</span>
+                    <span>
+                      {hasChildCategories && selectedCategory
+                        ? `${activeParent.name} · ${selectedCategory.name}`
+                        : activeParent.name}
+                    </span>
                   </div>
                 )}
               </div>
+
+              {hasChildCategories && activeParent && (
+                <Select
+                  label="Danh mục cụ thể"
+                  required
+                  error={errors.categoryId?.message}
+                  disabled={updateMutation.isPending}
+                  value={selectedCategoryId || ""}
+                  options={activeParent.children.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  }))}
+                  onChange={(e) => {
+                    setValue("categoryId", Number(e.target.value), {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    });
+                  }}
+                />
+              )}
+
+              {isOtherSelected && (
+                <div className="md:col-span-2 space-y-1">
+                  <Input
+                    label="Tên loại sản phẩm cụ thể"
+                    required
+                    maxLength={100}
+                    placeholder="Đàn hạc cổ, tượng đồng sưu tầm..."
+                    hint={`Từ 2 đến 100 ký tự (${normalizeCustomCategoryName(customCategoryValue).length}/100)`}
+                    error={errors.customCategoryName?.message}
+                    disabled={updateMutation.isPending}
+                    {...register("customCategoryName")}
+                  />
+                </div>
+              )}
 
               <Select
                 label="Tình trạng"

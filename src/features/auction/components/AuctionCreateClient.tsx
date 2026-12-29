@@ -14,6 +14,7 @@ import {
 import { AlertCircleIcon, BoxIcon } from "@/components/icons";
 import { ApiError } from "@/lib/api/types";
 import { useProductDetail } from "@/features/product/hooks";
+import { formatProductCategoryLabel } from "@/lib/category";
 import { dayjs, formatDisplayCode, VIETNAM_TIMEZONE } from "@/lib/format";
 import { PRODUCT_STATUS_META, ProductStatus } from "@/types/enums";
 import { useCreateAuction } from "../hooks";
@@ -127,9 +128,12 @@ export function AuctionCreateClient() {
               </span>
             </div>
             <h2 className="text-h4 text-text">{product.title}</h2>
-            <p className="text-caption text-text-secondary">
-              {product.categoryName} ·{" "}
-              <span className="tabular">{product.imageCount} ảnh</span>
+            <p className="text-caption text-text-secondary truncate">
+              {formatProductCategoryLabel(
+                product.categoryName,
+                product.customCategoryName
+              )}{" "}
+              · <span className="tabular">{product.imageCount} ảnh</span>
             </p>
           </div>
           <Link

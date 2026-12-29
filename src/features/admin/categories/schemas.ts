@@ -16,6 +16,13 @@ export const adminCategorySchema = z.object({
       "Slug chỉ gồm chữ thường không dấu, số và dấu gạch ngang."
     ),
   icon: z.string().nullable(),
+  parentId: z.number().nullable().optional(),
+  displayOrder: z
+    .number({ message: "Thứ tự hiển thị phải là số." })
+    .int("Thứ tự hiển thị phải là số nguyên.")
+    .min(0, "Thứ tự hiển thị tối thiểu là 0.")
+    .max(9999, "Thứ tự hiển thị tối đa là 9999.")
+    .optional(),
 });
 
 export type AdminCategoryFormValues = z.infer<typeof adminCategorySchema>;

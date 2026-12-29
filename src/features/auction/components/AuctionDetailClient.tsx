@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useSession } from "@/lib/auth/session";
 import { isApiError } from "@/lib/api/types";
+import { formatProductCategoryLabel } from "@/lib/category";
 import {
   formatDateTime,
   formatDisplayCode,
@@ -221,7 +222,10 @@ export function AuctionDetailClient({
           items={[
             { label: "Phiên đấu giá", href: "/auctions" },
             {
-              label: auction.categoryName,
+              label: formatProductCategoryLabel(
+                auction.categoryName,
+                auction.customCategoryName
+              ),
               href: `/auctions?categoryId=${auction.categoryId}`,
             },
           ]}

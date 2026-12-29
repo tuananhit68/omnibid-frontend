@@ -33,6 +33,7 @@ export interface MockProduct {
   id: number;
   sellerId: number;
   categoryId: number;
+  customCategoryName?: string | null;
   title: string;
   description: string;
   condition: ProductCondition;
@@ -276,19 +277,105 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
   ];
 
   const categories: Category[] = [
-    { id: 1, name: "Đồng hồ", slug: "dong-ho", icon: "watch" },
-    { id: 2, name: "Máy ảnh", slug: "may-anh", icon: "camera" },
-    { id: 3, name: "Điện thoại", slug: "dien-thoai", icon: "smartphone" },
-    { id: 4, name: "Sách", slug: "sach", icon: "book-open" },
-    { id: 5, name: "Đồ sưu tầm", slug: "do-suu-tam", icon: "gem" },
-    { id: 6, name: "Thời trang", slug: "thoi-trang", icon: "shirt" },
+    // 10 danh mục cha cấp 1 (9 thường + 1 hệ thống Khác ở cuối) — khớp V7__category_hierarchy.sql
+    { id: 1, name: "Công nghệ", slug: "cong-nghe", icon: "smartphone", isSystem: false, parentId: null, displayOrder: 1 },
+    { id: 2, name: "Đồng hồ & Trang sức", slug: "dong-ho-trang-suc", icon: "watch", isSystem: false, parentId: null, displayOrder: 2 },
+    { id: 3, name: "Đồ cổ & Sưu tầm", slug: "do-co-suu-tam", icon: "landmark", isSystem: false, parentId: null, displayOrder: 3 },
+    { id: 4, name: "Âm thanh & Nhạc cụ", slug: "am-thanh-nhac-cu", icon: "headphones", isSystem: false, parentId: null, displayOrder: 4 },
+    { id: 5, name: "Thời trang", slug: "thoi-trang", icon: "shirt", isSystem: false, parentId: null, displayOrder: 5 },
+    { id: 6, name: "Nhà cửa", slug: "nha-cua-gia-dung", icon: "home", isSystem: false, parentId: null, displayOrder: 6 },
+    { id: 7, name: "Xe cộ", slug: "xe-co", icon: "car", isSystem: false, parentId: null, displayOrder: 7 },
+    { id: 8, name: "Thể thao", slug: "the-thao-da-ngoai", icon: "dumbbell", isSystem: false, parentId: null, displayOrder: 8 },
+    { id: 9, name: "Sách & Mô hình", slug: "sach-mo-hinh", icon: "book-open", isSystem: false, parentId: null, displayOrder: 9 },
+    { id: 10, name: "Khác", slug: "khac", icon: "shapes", isSystem: true, parentId: null, displayOrder: 999 },
+
+    // 41 danh mục con cấp 2 (tổng 51 danh mục) — khớp V7__category_hierarchy.sql
+    // 2.1 Công nghệ (5)
+    { id: 11, name: "Điện thoại", slug: "dien-thoai", icon: "smartphone", isSystem: false, parentId: 1, displayOrder: 1 },
+    { id: 12, name: "Laptop", slug: "laptop", icon: "laptop", isSystem: false, parentId: 1, displayOrder: 2 },
+    { id: 13, name: "Máy tính bảng", slug: "may-tinh-bang", icon: "tablet", isSystem: false, parentId: 1, displayOrder: 3 },
+    { id: 14, name: "PC & Linh kiện", slug: "pc-linh-kien", icon: "cpu", isSystem: false, parentId: 1, displayOrder: 4 },
+    { id: 15, name: "Máy ảnh", slug: "may-anh", icon: "camera", isSystem: false, parentId: 1, displayOrder: 5 },
+
+    // 2.2 Đồng hồ & Trang sức (4)
+    { id: 16, name: "Đồng hồ", slug: "dong-ho", icon: "watch", isSystem: false, parentId: 2, displayOrder: 1 },
+    { id: 17, name: "Đồng hồ cổ", slug: "dong-ho-co", icon: "clock", isSystem: false, parentId: 2, displayOrder: 2 },
+    { id: 18, name: "Trang sức", slug: "trang-suc", icon: "gem", isSystem: false, parentId: 2, displayOrder: 3 },
+    { id: 19, name: "Đá quý", slug: "da-quy", icon: "sparkles", isSystem: false, parentId: 2, displayOrder: 4 },
+
+    // 2.3 Đồ cổ & Sưu tầm (6)
+    { id: 20, name: "Đồ sưu tầm", slug: "do-suu-tam", icon: "gem", isSystem: false, parentId: 3, displayOrder: 1 },
+    { id: 21, name: "Đồ cổ", slug: "do-co", icon: "landmark", isSystem: false, parentId: 3, displayOrder: 2 },
+    { id: 22, name: "Tranh & Tượng", slug: "tranh-tuong", icon: "palette", isSystem: false, parentId: 3, displayOrder: 3 },
+    { id: 23, name: "Gốm sứ", slug: "gom-su", icon: "amphora", isSystem: false, parentId: 3, displayOrder: 4 },
+    { id: 24, name: "Tiền xu & Tem", slug: "tien-xu-tem", icon: "coins", isSystem: false, parentId: 3, displayOrder: 5 },
+    { id: 25, name: "Thẻ bài TCG", slug: "the-bai-tcg", icon: "layers", isSystem: false, parentId: 3, displayOrder: 6 },
+
+    // 2.4 Âm thanh & Nhạc cụ (5)
+    { id: 26, name: "Tai nghe", slug: "tai-nghe", icon: "headphones", isSystem: false, parentId: 4, displayOrder: 1 },
+    { id: 27, name: "Loa & Ampli", slug: "loa-ampli", icon: "speaker", isSystem: false, parentId: 4, displayOrder: 2 },
+    { id: 28, name: "Đĩa than", slug: "dia-than", icon: "disc", isSystem: false, parentId: 4, displayOrder: 3 },
+    { id: 29, name: "Guitar & Piano", slug: "guitar-piano", icon: "guitar", isSystem: false, parentId: 4, displayOrder: 4 },
+    { id: 30, name: "Micro & Thu âm", slug: "micro-thu-am", icon: "mic", isSystem: false, parentId: 4, displayOrder: 5 },
+
+    // 2.5 Thời trang (5)
+    { id: 31, name: "Quần áo", slug: "quan-ao", icon: "shirt", isSystem: false, parentId: 5, displayOrder: 1 },
+    { id: 32, name: "Giày & Sneaker", slug: "giay-sneaker", icon: "footprints", isSystem: false, parentId: 5, displayOrder: 2 },
+    { id: 33, name: "Túi xách & Ví", slug: "tui-xach-vi", icon: "shopping-bag", isSystem: false, parentId: 5, displayOrder: 3 },
+    { id: 34, name: "Kính mắt", slug: "kinh-mat", icon: "glasses", isSystem: false, parentId: 5, displayOrder: 4 },
+    { id: 35, name: "Nước hoa", slug: "nuoc-hoa", icon: "sparkles", isSystem: false, parentId: 5, displayOrder: 5 },
+
+    // 2.6 Nhà cửa (4)
+    { id: 36, name: "Nội thất gỗ", slug: "noi-that-go", icon: "armchair", isSystem: false, parentId: 6, displayOrder: 1 },
+    { id: 37, name: "Đèn trang trí", slug: "den-trang-tri", icon: "lamp", isSystem: false, parentId: 6, displayOrder: 2 },
+    { id: 38, name: "Đồ nhà bếp", slug: "do-nha-bep", icon: "utensils", isSystem: false, parentId: 6, displayOrder: 3 },
+    { id: 39, name: "Dụng cụ DIY", slug: "dung-cu-diy", icon: "wrench", isSystem: false, parentId: 6, displayOrder: 4 },
+
+    // 2.7 Xe cộ (4)
+    { id: 40, name: "Ô tô", slug: "o-to", icon: "car", isSystem: false, parentId: 7, displayOrder: 1 },
+    { id: 41, name: "Xe máy", slug: "xe-may", icon: "bike", isSystem: false, parentId: 7, displayOrder: 2 },
+    { id: 42, name: "Xe đạp", slug: "xe-dap", icon: "bike", isSystem: false, parentId: 7, displayOrder: 3 },
+    { id: 43, name: "Phụ tùng xe", slug: "phu-tung-xe", icon: "cog", isSystem: false, parentId: 7, displayOrder: 4 },
+
+    // 2.8 Thể thao (4)
+    { id: 44, name: "Tập gym", slug: "tap-gym", icon: "dumbbell", isSystem: false, parentId: 8, displayOrder: 1 },
+    { id: 45, name: "Cắm trại", slug: "cam-trai", icon: "tent", isSystem: false, parentId: 8, displayOrder: 2 },
+    { id: 46, name: "Bóng & Vợt", slug: "bong-vot", icon: "trophy", isSystem: false, parentId: 8, displayOrder: 3 },
+    { id: 47, name: "Câu cá", slug: "cau-ca", icon: "fish", isSystem: false, parentId: 8, displayOrder: 4 },
+
+    // 2.9 Sách & Mô hình (4)
+    { id: 48, name: "Sách", slug: "sach", icon: "book-open", isSystem: false, parentId: 9, displayOrder: 1 },
+    { id: 49, name: "Truyện tranh", slug: "truyen-tranh", icon: "book-marked", isSystem: false, parentId: 9, displayOrder: 2 },
+    { id: 50, name: "Figure & Statue", slug: "figure-statue", icon: "box", isSystem: false, parentId: 9, displayOrder: 3 },
+    { id: 51, name: "Lego & Board game", slug: "lego-board-game", icon: "puzzle", isSystem: false, parentId: 9, displayOrder: 4 },
   ];
 
   const products: MockProduct[] = [
     {
+      id: 13,
+      sellerId: 2,
+      categoryId: 10,
+      customCategoryName: "Đồ sưu tầm cổ",
+      title: "Đàn hạc cổ khảm trai thủ công thế kỷ 19",
+      description:
+        "Sản phẩm sưu tầm hiếm với họa tiết khảm trai thủ công nguyên bản, bảo quản tốt trong tủ kính khô ráo.",
+      condition: ProductCondition.GOOD,
+      status: ProductStatus.AVAILABLE,
+      images: [
+        {
+          id: 14,
+          imageUrl: makeNeutralSvgDataUrl("Đàn hạc cổ", "Đồ sưu tầm cổ"),
+          isPrimary: true,
+        },
+      ],
+      everAuctioned: false,
+      createdAt: t(-2 * 24 * 60),
+      updatedAt: t(-2 * 24 * 60),
+    },
+    {
       id: 1,
       sellerId: 2,
-      categoryId: 1,
+      categoryId: 16,
       title: "Đồng hồ cơ lộ máy dây da cổ điển",
       description:
         "Đồng hồ cơ tự động mặt kính sapphire, đường kính 40mm, dây da bò màu nâu. Bảo dưỡng định kỳ, hoạt động chuẩn xác, kèm hộp gỗ.",
@@ -313,7 +400,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 2,
       sellerId: 2,
-      categoryId: 2,
+      categoryId: 15,
       title: "Máy ảnh film 35mm kèm ống kính 50mm f/1.8",
       description:
         "Thân máy hợp kim nguyên khối, đo sáng hoạt động tốt, màn trập chính xác ở mọi tốc độ. Ống kính sạch, không mốc rễ.",
@@ -333,7 +420,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 3,
       sellerId: 2,
-      categoryId: 3,
+      categoryId: 11,
       title: "Điện thoại thông minh 256GB bản quốc tế",
       description:
         "Máy nguyên bản chưa qua sửa chữa, pin 94%, màn hình không trầy xước. Tặng kèm ốp lưng và cáp sạc nhanh.",
@@ -353,7 +440,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 4,
       sellerId: 2,
-      categoryId: 4,
+      categoryId: 48,
       title: "Bộ sách văn học bìa cứng in giới hạn 3 tập",
       description:
         "Ấn bản đánh số thứ tự 142/500, giấy kem chống lóa, còn nguyên hộp cứng bảo vệ và dấu triện nhà xuất bản.",
@@ -373,7 +460,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 5,
       sellerId: 2,
-      categoryId: 5,
+      categoryId: 24,
       title: "Bộ tem bưu chính kỷ niệm thập niên 1980",
       description:
         "Gồm 24 mẫu tem nguyên bộ chưa qua sử dụng, bảo quản trong sổ kẹp chuyên dụng không ố vàng.",
@@ -393,7 +480,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 6,
       sellerId: 2,
-      categoryId: 6,
+      categoryId: 31,
       title: "Áo khoác dạ dáng dài thủ công cỡ M",
       description:
         "Chất liệu len dạ dày dặn giữ ấm tốt, đường may tỉ mỉ, màu xanh navy trung tính dễ phối đồ.",
@@ -413,7 +500,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 7,
       sellerId: 2,
-      categoryId: 1,
+      categoryId: 16,
       title: "Đồng hồ bấm giờ thể thao chống nước 100m",
       description:
         "Vỏ thép không gỉ 42mm, mặt số dạ quang rõ nét, chức năng bấm giờ thể thao chính xác.",
@@ -433,7 +520,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 8,
       sellerId: 2,
-      categoryId: 2,
+      categoryId: 15,
       title: "Ống kính góc rộng 24mm f/2.8 ngàm phổ thông",
       description:
         "Ống kính gọn nhẹ chuyên chụp phong cảnh và đường phố, kèm nắp trước sau và loa che nắng.",
@@ -453,7 +540,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 9,
       sellerId: 2,
-      categoryId: 5,
+      categoryId: 20,
       title: "Bút máy ngòi vàng 14K phiên bản kỷ niệm",
       description:
         "Thân nhựa resin đen bóng, ngòi cỡ M viết êm trơn, kèm hộp trưng bày và lọ mực chính hãng.",
@@ -473,7 +560,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 10,
       sellerId: 2,
-      categoryId: 4,
+      categoryId: 48,
       title: "Tuyển tập bản đồ cổ Đông Dương in khổ lớn",
       description:
         "In trên giấy mỹ thuật dày 250gsm, đóng khung gỗ sồi chắc chắn, phù hợp trưng bày phòng làm việc.",
@@ -493,7 +580,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 11,
       sellerId: 2,
-      categoryId: 6,
+      categoryId: 33,
       title: "Túi xách da thật thủ công màu nâu cognac",
       description:
         "Da bò nguyên tấm khâu tay hoàn toàn, nhiều ngăn tiện dụng, đựng vừa máy tính xách tay 14 inch.",
@@ -513,7 +600,7 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     {
       id: 12,
       sellerId: 5,
-      categoryId: 3,
+      categoryId: 11,
       title: "Thiết bị điện tử vi phạm mô tả (đã bị ẩn)",
       description: "Sản phẩm không đáp ứng quy định kiểm duyệt của sàn và đã bị quản trị viên ẩn.",
       condition: ProductCondition.POOR,
@@ -1100,9 +1187,9 @@ export function createSeedDatabase(baseMs = Date.now()): MockDatabase {
     defaultPaymentOutcome: PaymentStatus.SUCCESS,
     nextIds: {
       user: 6,
-      category: 7,
-      product: 13,
-      productImage: 14,
+      category: 52,
+      product: 14,
+      productImage: 15,
       auction: 12,
       bid: 14,
       order: 7,

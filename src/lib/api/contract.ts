@@ -123,6 +123,10 @@ export const CategorySchema = z.object({
   name: z.string(),
   slug: z.string(),
   icon: z.string().nullable(),
+  isSystem: z.boolean().optional(),
+  parentId: z.number().nullable().optional(),
+  displayOrder: z.number().optional(),
+  activeAuctionCount: z.number().optional(),
 });
 export type Category = z.infer<typeof CategorySchema>;
 
@@ -164,6 +168,7 @@ export const ProductListItemSchema = z.object({
   title: z.string(),
   categoryId: z.number(),
   categoryName: z.string(),
+  customCategoryName: z.string().nullable().optional(),
   condition: ProductConditionSchema,
   status: ProductStatusSchema,
   primaryImageUrl: z.string().nullable(),
@@ -191,6 +196,7 @@ export const AuctionSummarySchema = z.object({
   primaryImageUrl: z.string().nullable(),
   categoryId: z.number(),
   categoryName: z.string(),
+  customCategoryName: z.string().nullable().optional(),
   status: AuctionStatusSchema,
   startPrice: z.number(),
   currentPrice: z.number(),
@@ -481,6 +487,7 @@ export type AdminReportDetail = z.infer<typeof AdminReportDetailSchema>;
 
 export const AdminCategorySchema = CategorySchema.extend({
   productCount: z.number(),
+  childCount: z.number().optional(),
 });
 export type AdminCategory = z.infer<typeof AdminCategorySchema>;
 

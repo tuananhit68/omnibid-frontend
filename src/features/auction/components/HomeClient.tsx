@@ -1,12 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, getButtonClassName } from "@/components/ui/Button";
+import {
+  CategoryIcon,
+  getCategoryIconToneClass,
+} from "@/components/ui/CategoryIcon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { cn } from "@/lib/cn";
 import {
   ArrowRightIcon,
   AwardIcon,
@@ -15,6 +21,10 @@ import {
   SearchIcon,
 } from "@/components/icons";
 import { isApiError } from "@/lib/api/types";
+import {
+  buildCategoryTree,
+  getHomepageCategories,
+} from "@/lib/category";
 import { AuctionStatus } from "@/types/enums";
 import { useAuctions, useCategories } from "../hooks";
 import type { AuctionSummary, Category, Page } from "../types";
@@ -58,14 +68,25 @@ export function HomeClient({
 }: HomeClientProps) {
   const router = useRouter();
   const [keyword, setKeyword] = useState("");
+  const [allCategoriesOpen, setAllCategoriesOpen] = useState(false);
 
   const {
-    data: categories = [],
+    data: rawCategories = [],
     isLoading: catLoading,
     isError: catError,
     error: catErrObj,
     refetch: refetchCategories,
   } = useCategories(initialCategories);
+
+  const homepageCategories = useMemo(
+    () => getHomepageCategories(rawCategories, 6),
+    [rawCategories]
+  );
+
+  const categoryTree = useMemo(
+    () => buildCategoryTree(rawCategories),
+    [rawCategories]
+  );
 
   const {
     data: endingSoonPage,
@@ -150,15 +171,26 @@ export function HomeClient({
 
       {/* Danh mục */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-h2 text-text">Danh mục</h2>
-          <Link
-            href="/auctions"
-            className="inline-flex min-h-11 md:min-h-0 items-center gap-1 text-small font-medium text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-sm"
-          >
-            <span>Tất cả phiên</span>
-            <ArrowRightIcon className="size-4" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            {categoryTree.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setAllCategoriesOpen(true)}
+                className="inline-flex min-h-11 md:min-h-0 items-center text-small font-medium text-text-secondary hover:text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-sm"
+              >
+                Xem tất cả danh mục
+              </button>
+            )}
+            <Link
+              href="/auctions"
+              className="inline-flex min-h-11 md:min-h-0 items-center gap-1 text-small font-medium text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 rounded-sm"
+            >
+              <span>Tất cả phiên</span>
+              <ArrowRightIcon className="size-4" />
+            </Link>
+          </div>
         </div>
 
         {catLoading ? (
@@ -172,19 +204,87 @@ export function HomeClient({
             message={isApiError(catErrObj) ? catErrObj.message : undefined}
             onRetry={() => refetchCategories()}
           />
-        ) : categories.length === 0 ? (
+        ) : homepageCategories.length === 0 ? (
           <EmptyState
             title="Chưa có danh mục nào"
             description="Danh mục sản phẩm sẽ sớm được cập nhật."
           />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {categories.map((cat) => (
+            {homepageCategories.map((cat) => (
               <CategoryCard key={cat.id} category={cat} />
             ))}
           </div>
         )}
       </section>
+
+      <Modal
+        open={allCategoriesOpen}
+        onClose={() => setAllCategoriesOpen(false)}
+        title="Tất cả danh mục"
+        maxWidth="lg"
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {categoryTree.map((parent) => {
+            const iconKey = parent.icon || parent.slug;
+            const parentCount = parent.activeAuctionCount ?? 0;
+            return (
+              <div
+                key={parent.id}
+                className="rounded-xl border border-border-subtle bg-surface-subtle p-4 space-y-2.5"
+              >
+                <Link
+                  href={`/auctions?categoryId=${parent.id}`}
+                  onClick={() => setAllCategoriesOpen(false)}
+                  className="flex items-center justify-between gap-2 group"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={cn(
+                        "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
+                        getCategoryIconToneClass(iconKey)
+                      )}
+                    >
+                      <CategoryIcon name={iconKey} className="size-4" />
+                    </span>
+                    <span className="text-small font-semibold text-text group-hover:text-primary-600 truncate">
+                      {parent.name}
+                    </span>
+                  </span>
+                  {parentCount > 0 && (
+                    <span className="shrink-0 text-caption font-medium text-text-secondary tabular">
+                      {parentCount} phiên
+                    </span>
+                  )}
+                </Link>
+
+                {parent.children.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pl-10">
+                    {parent.children.map((child) => {
+                      const childCount = child.activeAuctionCount ?? 0;
+                      return (
+                        <Link
+                          key={child.id}
+                          href={`/auctions?categoryId=${child.id}`}
+                          onClick={() => setAllCategoriesOpen(false)}
+                          className="inline-flex items-center gap-1 rounded-md border border-border-brand bg-surface px-2.5 py-1 text-caption font-medium text-text-secondary hover:border-primary-600 hover:text-primary-600 transition-colors"
+                        >
+                          <span>{child.name}</span>
+                          {childCount > 0 && (
+                            <span className="text-text-tertiary tabular">
+                              ({childCount})
+                            </span>
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Modal>
 
       {/* Sắp kết thúc */}
       <section className="space-y-4">

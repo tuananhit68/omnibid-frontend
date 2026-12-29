@@ -38,6 +38,15 @@ export const ERROR_CODES = [
   "PASSWORD_ALREADY_SET",
   "INVALID_OR_EXPIRED_OTP",
   "SERVICE_UNAVAILABLE",
+  "CUSTOM_CATEGORY_NAME_REQUIRED",
+  "INVALID_CUSTOM_CATEGORY_NAME",
+  "SYSTEM_CATEGORY_CANNOT_BE_DELETED",
+  "SYSTEM_CATEGORY_SLUG_IMMUTABLE",
+  "CATEGORY_HAS_CHILDREN",
+  "CATEGORY_MAX_DEPTH_EXCEEDED",
+  "CATEGORY_INVALID_PARENT",
+  "CATEGORY_NOT_LEAF",
+  "SYSTEM_CATEGORY_HIERARCHY_NOT_ALLOWED",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -82,6 +91,20 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   INVALID_OR_EXPIRED_OTP: "Mã xác minh không đúng hoặc đã hết hạn.",
   SERVICE_UNAVAILABLE:
     "Dịch vụ tạm thời chưa sẵn sàng. Vui lòng thử lại sau hoặc đăng nhập bằng email và mật khẩu.",
+  CUSTOM_CATEGORY_NAME_REQUIRED:
+    "Vui lòng nhập tên loại sản phẩm cụ thể khi chọn danh mục Khác",
+  INVALID_CUSTOM_CATEGORY_NAME:
+    "Tên loại sản phẩm cụ thể phải từ 2 đến 100 ký tự",
+  SYSTEM_CATEGORY_CANNOT_BE_DELETED: "Không thể xóa danh mục hệ thống Khác",
+  SYSTEM_CATEGORY_SLUG_IMMUTABLE:
+    "Không thể thay đổi slug của danh mục hệ thống Khác",
+  CATEGORY_HAS_CHILDREN: "Không thể xóa danh mục đang có danh mục con",
+  CATEGORY_MAX_DEPTH_EXCEEDED:
+    "Chỉ hỗ trợ danh mục tối đa 2 cấp (danh mục cha và danh mục con)",
+  CATEGORY_INVALID_PARENT: "Danh mục cha không hợp lệ",
+  CATEGORY_NOT_LEAF: "Vui lòng chọn danh mục con cụ thể hoặc danh mục Khác",
+  SYSTEM_CATEGORY_HIERARCHY_NOT_ALLOWED:
+    "Không thể gắn danh mục cha hoặc danh mục con cho danh mục hệ thống Khác",
 };
 
 export function isErrorCode(value: unknown): value is ErrorCode {

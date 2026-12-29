@@ -7,6 +7,8 @@ export interface AdminCategoriesParams {
 
 export interface AdminCategoryPayload {
   name: string;
-  slug: string;
+  slug?: string;
   icon: string | null;
+  parentId?: number | null;
+  displayOrder?: number;
 }

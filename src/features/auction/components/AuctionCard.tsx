@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { getButtonClassName } from "@/components/ui/Button";
 import { useSharedNowMs } from "@/components/ui/CountdownTimer";
+import { formatProductCategoryLabel } from "@/lib/category";
 import { calculateCountdown, formatDateTime, formatMoney } from "@/lib/format";
 import { AUCTION_STATUS_META, AuctionStatus } from "@/types/enums";
 import type { AuctionSummary } from "../types";
@@ -56,6 +57,10 @@ export function AuctionCard({
         : "Giá hiện tại";
 
   const displayPrice = isScheduled ? auction.startPrice : auction.currentPrice;
+  const categoryLabel = formatProductCategoryLabel(
+    auction.categoryName,
+    auction.customCategoryName
+  );
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border-brand bg-surface transition-colors hover:border-border-strong">
@@ -81,8 +86,11 @@ export function AuctionCard({
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-caption text-text-tertiary truncate">
-              {auction.categoryName}
+            <span
+              title={categoryLabel}
+              className="text-caption text-text-tertiary truncate"
+            >
+              {categoryLabel}
             </span>
             <ReserveBadge status={auction.reserveStatus} compact />
           </div>

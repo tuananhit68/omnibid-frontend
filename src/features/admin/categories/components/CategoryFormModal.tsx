@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { AdminCategory } from "@/lib/api/contract";
 import { isApiError } from "@/lib/api/types";
+import { isOtherCategory } from "@/lib/category";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import {
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/CategoryIcon";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { useCreateAdminCategory, useUpdateAdminCategory } from "../hooks";
 import {
@@ -24,16 +26,42 @@ import {
 export interface CategoryFormModalProps {
   open: boolean;
   category: AdminCategory | null;
+  allCategories?: AdminCategory[];
   onClose: () => void;
 }
 
 export function CategoryFormModal({
   open,
   category,
+  allCategories = [],
   onClose,
 }: CategoryFormModalProps) {
   const toast = useToast();
   const isEdit = category !== null;
+  const isSystemCategory = isEdit && isOtherCategory(category);
+  const hasChildren = useMemo(() => {
+    if (!category) return false;
+    if ((category.childCount ?? 0) > 0) return true;
+    return allCategories.some((c) => c.parentId === category.id);
+  }, [category, allCategories]);
+
+  const parentOptions = useMemo(
+    () =>
+      allCategories
+        .filter(
+          (c) =>
+            c.parentId == null &&
+            !isOtherCategory(c) &&
+            c.id !== category?.id
+        )
+        .sort(
+          (a, b) =>
+            (a.displayOrder ?? 0) - (b.displayOrder ?? 0) ||
+            a.name.localeCompare(b.name, "vi")
+        ),
+    [allCategories, category?.id]
+  );
+
   const [slugTouched, setSlugTouched] = useState(isEdit);
 
   const createMutation = useCreateAdminCategory();
@@ -54,10 +82,13 @@ export function CategoryFormModal({
       name: category?.name ?? "",
       slug: category?.slug ?? "",
       icon: category?.icon ?? "tag",
+      parentId: category?.parentId ?? null,
+      displayOrder: category?.displayOrder ?? (isSystemCategory ? 999 : 0),
     },
   });
 
   const selectedIcon = useWatch({ control, name: "icon" });
+  const selectedParentId = useWatch({ control, name: "parentId" });
 
   useEffect(() => {
     if (!open) return;
@@ -65,8 +96,10 @@ export function CategoryFormModal({
       name: category?.name ?? "",
       slug: category?.slug ?? "",
       icon: category?.icon ?? "tag",
+      parentId: category?.parentId ?? null,
+      displayOrder: category?.displayOrder ?? (isSystemCategory ? 999 : 0),
     });
-  }, [open, category, reset]);
+  }, [open, category, isSystemCategory, reset]);
 
   const handleClose = () => {
     setSlugTouched(false);
@@ -74,17 +107,38 @@ export function CategoryFormModal({
   };
 
   const onSubmit = (values: AdminCategoryFormValues) => {
-    const payload = {
-      name: values.name.trim(),
-      slug: values.slug.trim().toLowerCase(),
-      icon: values.icon || null,
-    };
+    const fallbackOrder = category?.displayOrder ?? (isSystemCategory ? 999 : 0);
+    const displayOrder =
+      typeof values.displayOrder === "number" &&
+      !Number.isNaN(values.displayOrder)
+        ? values.displayOrder
+        : fallbackOrder;
+
+    const payload = isSystemCategory
+      ? {
+          name: values.name.trim(),
+          icon: values.icon || null,
+          displayOrder,
+        }
+      : {
+          name: values.name.trim(),
+          slug: values.slug.trim().toLowerCase(),
+          icon: values.icon || null,
+          parentId: hasChildren ? null : (values.parentId ?? null),
+          displayOrder,
+        };
 
     const handleApiError = (err: unknown) => {
       if (isApiError(err)) {
         if (err.fieldErrors) {
           for (const [field, message] of Object.entries(err.fieldErrors)) {
-            if (field === "name" || field === "slug" || field === "icon") {
+            if (
+              field === "name" ||
+              field === "slug" ||
+              field === "icon" ||
+              field === "parentId" ||
+              field === "displayOrder"
+            ) {
               setError(field, { message });
             }
           }
@@ -120,6 +174,7 @@ export function CategoryFormModal({
 
   const nameReg = register("name");
   const slugReg = register("slug");
+  const lockParentSelect = isSystemCategory || hasChildren;
 
   return (
     <Modal
@@ -173,14 +228,61 @@ export function CategoryFormModal({
         <Input
           label="Slug *"
           placeholder="vi-du-dong-ho-co"
-          hint="Tự động gợi ý từ tên; chỉ gồm chữ thường không dấu, số và dấu gạch ngang."
+          disabled={isSystemCategory}
+          hint={
+            isSystemCategory
+              ? "Không thể đổi slug của danh mục hệ thống."
+              : "Tự động gợi ý từ tên; chỉ gồm chữ thường không dấu, số và dấu gạch ngang."
+          }
           error={errors.slug?.message}
           {...slugReg}
           onChange={(e) => {
+            if (isSystemCategory) return;
             setSlugTouched(true);
             slugReg.onChange(e);
           }}
         />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Select
+            label="Danh mục cha"
+            disabled={lockParentSelect || isSubmitting}
+            value={selectedParentId ? String(selectedParentId) : ""}
+            hint={
+              isSystemCategory
+                ? "Danh mục hệ thống không thể thuộc danh mục cha."
+                : hasChildren
+                  ? "Danh mục đang có danh mục con nên phải giữ ở cấp 1."
+                  : "Để trống nếu đây là danh mục cha cấp 1."
+            }
+            error={errors.parentId?.message}
+            options={[
+              { value: "", label: "Không có (Danh mục cha cấp 1)" },
+              ...parentOptions.map((p) => ({
+                value: String(p.id),
+                label: p.name,
+              })),
+            ]}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setValue("parentId", raw ? Number(raw) : null, {
+                shouldValidate: true,
+              });
+            }}
+          />
+
+          <Input
+            label="Thứ tự hiển thị"
+            type="number"
+            min={0}
+            max={9999}
+            step={1}
+            hint="Số nhỏ hiển thị trước trong cùng cấp."
+            error={errors.displayOrder?.message}
+            disabled={isSubmitting}
+            {...register("displayOrder", { valueAsNumber: true })}
+          />
+        </div>
 
         <div>
           <span className="mb-2 block text-label font-medium text-text">

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { Select } from "@/components/ui/Select";
+import { useMemo, useState, type FormEvent } from "react";
 import { Input } from "@/components/ui/Input";
 import { Radio } from "@/components/ui/Radio";
 import { Button } from "@/components/ui/Button";
+import { ChevronDownIcon, ChevronRightIcon } from "@/components/icons";
+import { cn } from "@/lib/cn";
+import { buildCategoryTree } from "@/lib/category";
 import { AUCTION_STATUS_META, AuctionStatus } from "@/types/enums";
 import type { Category } from "../types";
 
@@ -61,6 +63,9 @@ export function FilterPanel({
   const [syncedPriceKey, setSyncedPriceKey] = useState(
     `${minPrice ?? ""}-${maxPrice ?? ""}`
   );
+  const [expandedParents, setExpandedParents] = useState<Record<number, boolean>>(
+    {}
+  );
 
   const currentPriceKey = `${minPrice ?? ""}-${maxPrice ?? ""}`;
   if (currentPriceKey !== syncedPriceKey) {
@@ -69,6 +74,25 @@ export function FilterPanel({
     setMaxDraft(maxPrice ? String(maxPrice) : "");
     setPriceError(null);
   }
+
+  const categoryTree = useMemo(
+    () => buildCategoryTree(categories),
+    [categories]
+  );
+
+  const selectedParentId = useMemo(() => {
+    if (!categoryId) return null;
+    const found = categories.find((c) => c.id === categoryId);
+    if (!found) return null;
+    return found.parentId ?? found.id;
+  }, [categories, categoryId]);
+
+  const toggleParent = (parentId: number) => {
+    setExpandedParents((prev) => {
+      const current = prev[parentId] ?? parentId === selectedParentId;
+      return { ...prev, [parentId]: !current };
+    });
+  };
 
   const handleApplyPrice = (e: FormEvent) => {
     e.preventDefault();
@@ -109,18 +133,114 @@ export function FilterPanel({
         </div>
       )}
 
-      {/* Danh mục */}
-      <Select
-        label="Danh mục"
-        value={categoryId ? String(categoryId) : ""}
-        onChange={(e) =>
-          onCategoryChange(e.target.value ? Number(e.target.value) : undefined)
-        }
-        options={[
-          { value: "", label: "Tất cả danh mục" },
-          ...categories.map((c) => ({ value: String(c.id), label: c.name })),
-        ]}
-      />
+      {/* Danh mục 2 cấp */}
+      <fieldset className="space-y-1.5">
+        <legend className="mb-1.5 block text-small font-semibold text-text">
+          Danh mục
+        </legend>
+
+        <button
+          type="button"
+          onClick={() => onCategoryChange(undefined)}
+          className={cn(
+            "flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-small transition-colors",
+            !categoryId
+              ? "bg-primary-50 font-semibold text-primary-600"
+              : "text-text hover:bg-surface-subtle"
+          )}
+        >
+          <span>Tất cả danh mục</span>
+        </button>
+
+        <div className="space-y-0.5">
+          {categoryTree.map((parent) => {
+            const hasChildren = parent.children.length > 0;
+            const isExpanded =
+              expandedParents[parent.id] ?? parent.id === selectedParentId;
+            const isParentSelected = categoryId === parent.id;
+            const parentCount = parent.activeAuctionCount ?? 0;
+
+            return (
+              <div key={parent.id} className="space-y-0.5">
+                <div className="flex items-center gap-1">
+                  {hasChildren ? (
+                    <button
+                      type="button"
+                      aria-label={
+                        isExpanded
+                          ? `Thu gọn ${parent.name}`
+                          : `Mở rộng ${parent.name}`
+                      }
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleParent(parent.id)}
+                      className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-text-tertiary hover:bg-surface-subtle hover:text-text"
+                    >
+                      {isExpanded ? (
+                        <ChevronDownIcon className="size-4" />
+                      ) : (
+                        <ChevronRightIcon className="size-4" />
+                      )}
+                    </button>
+                  ) : (
+                    <span className="size-7 shrink-0" aria-hidden="true" />
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => onCategoryChange(parent.id)}
+                    className={cn(
+                      "flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-small transition-colors",
+                      isParentSelected
+                        ? "bg-primary-50 font-semibold text-primary-600"
+                        : parentCount === 0
+                          ? "text-text-tertiary hover:bg-surface-subtle hover:text-text"
+                          : "text-text hover:bg-surface-subtle"
+                    )}
+                  >
+                    <span className="truncate">{parent.name}</span>
+                    {parentCount > 0 && (
+                      <span className="shrink-0 text-caption tabular text-text-tertiary">
+                        ({parentCount})
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                {hasChildren && isExpanded && (
+                  <div className="ml-7 space-y-0.5 border-l border-border-subtle pl-2">
+                    {parent.children.map((child) => {
+                      const isChildSelected = categoryId === child.id;
+                      const childCount = child.activeAuctionCount ?? 0;
+                      return (
+                        <button
+                          key={child.id}
+                          type="button"
+                          onClick={() => onCategoryChange(child.id)}
+                          className={cn(
+                            "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-caption transition-colors",
+                            isChildSelected
+                              ? "bg-primary-50 font-semibold text-primary-600"
+                              : childCount === 0
+                                ? "text-text-tertiary hover:bg-surface-subtle hover:text-text"
+                                : "text-text-secondary hover:bg-surface-subtle hover:text-text"
+                          )}
+                        >
+                          <span className="truncate">{child.name}</span>
+                          {childCount > 0 && (
+                            <span className="shrink-0 tabular text-text-tertiary">
+                              ({childCount})
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </fieldset>
 
       {/* Trạng thái */}
       <fieldset className="space-y-1 border-t border-border-subtle pt-4">

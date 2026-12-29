@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { AdminProductItem } from "@/lib/api/contract";
 import { isApiError } from "@/lib/api/types";
+import { formatProductCategoryLabel } from "@/lib/category";
 import { formatDateTime, formatDisplayCode } from "@/lib/format";
 import { PRODUCT_STATUS_META, ProductStatus } from "@/types/enums";
 import { SearchIcon } from "@/components/icons";
@@ -143,9 +144,20 @@ export function AdminProductsClient() {
       {
         key: "categoryName",
         header: "Danh mục",
-        render: (row) => (
-          <span className="text-small text-text-secondary">{row.categoryName}</span>
-        ),
+        render: (row) => {
+          const label = formatProductCategoryLabel(
+            row.categoryName,
+            row.customCategoryName
+          );
+          return (
+            <span
+              title={label}
+              className="block max-w-48 truncate text-small text-text-secondary"
+            >
+              {label}
+            </span>
+          );
+        },
       },
       {
         key: "status",

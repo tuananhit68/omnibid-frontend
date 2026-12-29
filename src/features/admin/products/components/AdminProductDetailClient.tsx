@@ -164,6 +164,14 @@ export function AdminProductDetailClient({ productId }: { productId: number }) {
                   {product.categoryName}
                 </dd>
               </div>
+              {product.customCategoryName?.trim() && (
+                <div>
+                  <dt className="text-text-tertiary">Danh mục tự nhập</dt>
+                  <dd className="mt-1 font-medium text-text">
+                    {product.customCategoryName}
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt className="text-text-tertiary">Tình trạng</dt>
                 <dd className="mt-1 font-medium text-text">

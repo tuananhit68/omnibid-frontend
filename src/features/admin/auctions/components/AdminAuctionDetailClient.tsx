@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { isApiError } from "@/lib/api/types";
+import { formatProductCategoryLabel } from "@/lib/category";
 import {
   formatDateTime,
   formatDisplayCode,
@@ -280,7 +281,12 @@ export function AdminAuctionDetailClient({ auctionId }: { auctionId: number }) {
             </div>
             <div className="flex items-center gap-2">
               <span className="text-text-tertiary">Danh mục:</span>
-              <span className="font-medium text-text">{auction.categoryName}</span>
+              <span className="font-medium text-text">
+                {formatProductCategoryLabel(
+                  auction.categoryName,
+                  auction.customCategoryName
+                )}
+              </span>
             </div>
           </div>
         </Card>

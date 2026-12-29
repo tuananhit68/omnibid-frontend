@@ -12,6 +12,7 @@ export interface ProductPayload {
   title: string;
   description: string;
   categoryId: number;
+  customCategoryName?: string | null;
   condition: ProductCondition;
 }
 

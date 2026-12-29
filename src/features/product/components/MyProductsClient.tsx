@@ -25,6 +25,7 @@ import {
 } from "@/components/icons";
 import { ApiError } from "@/lib/api/types";
 import type { ProductListItem } from "@/lib/api/contract";
+import { formatProductCategoryLabel } from "@/lib/category";
 import { formatDateTime, formatDisplayCode } from "@/lib/format";
 import {
   PRODUCT_CONDITION_LABEL,
@@ -243,11 +244,20 @@ export function MyProductsClient() {
     {
       key: "categoryName",
       header: "Danh mục",
-      render: (row) => (
-        <span className="text-small text-text-secondary whitespace-nowrap">
-          {row.categoryName}
-        </span>
-      ),
+      render: (row) => {
+        const label = formatProductCategoryLabel(
+          row.categoryName,
+          row.customCategoryName
+        );
+        return (
+          <span
+            title={label}
+            className="block max-w-48 truncate text-small text-text-secondary"
+          >
+            {label}
+          </span>
+        );
+      },
     },
     {
       key: "condition",
@@ -453,8 +463,12 @@ export function MyProductsClient() {
                             </h2>
                             <StatusBadge label={meta.label} tone={meta.tone} />
                           </div>
-                          <p className="text-caption text-text-tertiary tabular">
-                            {formatDisplayCode("PRD", row.id)} · {row.categoryName}
+                          <p className="text-caption text-text-tertiary tabular truncate">
+                            {formatDisplayCode("PRD", row.id)} ·{" "}
+                            {formatProductCategoryLabel(
+                              row.categoryName,
+                              row.customCategoryName
+                            )}
                           </p>
                           <p className="text-caption text-text-secondary">
                             {PRODUCT_CONDITION_LABEL[row.condition]} ·{" "}

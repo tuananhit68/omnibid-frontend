@@ -207,7 +207,9 @@ apiClient.interceptors.response.use(
           : "INTERNAL_ERROR";
         const details = failure.error?.details;
         const fieldErrors =
-          code === "VALIDATION_ERROR" &&
+          (code === "VALIDATION_ERROR" ||
+            code === "CUSTOM_CATEGORY_NAME_REQUIRED" ||
+            code === "INVALID_CUSTOM_CATEGORY_NAME") &&
           details &&
           typeof details.fields === "object" &&
           details.fields !== null
@@ -267,7 +269,9 @@ apiClient.interceptors.response.use(
 
     const details = data?.error?.details;
     const fieldErrors =
-      code === "VALIDATION_ERROR" &&
+      (code === "VALIDATION_ERROR" ||
+        code === "CUSTOM_CATEGORY_NAME_REQUIRED" ||
+        code === "INVALID_CUSTOM_CATEGORY_NAME") &&
       details &&
       typeof details.fields === "object" &&
       details.fields !== null
