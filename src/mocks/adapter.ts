@@ -2,6 +2,7 @@ import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 
 import { mockNowMs } from "./db";
 import { MockHttpError, mockError } from "./errors";
 import { ensureMockSchedulerStarted, tickMockScheduler } from "./scheduler";
+import { routeMockRequest4a } from "./routes-4a";
 import {
   handleForgotPassword,
   handleGoogleLogin,
@@ -167,6 +168,17 @@ async function routeMockRequest(
 ): Promise<{ status: number; data: unknown }> {
   const authHeader = getAuthHeader(config);
 
+  const matched4a = await routeMockRequest4a(
+    method,
+    path,
+    params,
+    authHeader,
+    config.data
+  );
+  if (matched4a) {
+    return matched4a;
+  }
+
   // 2.1 Auth & Users
   if (method === "POST" && path === "/auth/register") {
     return { status: 201, data: handleRegister(parseJsonBody(config.data)) };
@@ -316,7 +328,7 @@ async function routeMockRequest(
 
   // 2.3 Auctions & Bids
   if (method === "GET" && path === "/auctions") {
-    return { status: 200, data: handleGetAuctions(params) };
+    return { status: 200, data: handleGetAuctions(params, authHeader) };
   }
   if (method === "GET" && path === "/auctions/recommended") {
     return {

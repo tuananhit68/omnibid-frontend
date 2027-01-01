@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Heart, Store } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useUnreadNotificationCount } from "@/features/notification/hooks";
 import { SkipLink } from "./SkipLink";
@@ -27,9 +28,11 @@ export interface AccountLayoutProps {
 
 const ACCOUNT_NAV = [
   { href: "/me/profile", label: "Hồ sơ", icon: UserIcon },
+  { href: "/me/shop", label: "Cửa hàng của tôi", icon: Store },
   { href: "/me/products", label: "Sản phẩm của tôi", icon: BoxIcon },
   { href: "/me/auctions", label: "Phiên của tôi", icon: GavelIcon },
   { href: "/me/bids", label: "Lượt đặt giá", icon: HistoryIcon },
+  { href: "/me/watchlist", label: "Theo dõi", icon: Heart },
   { href: "/me/orders", label: "Đơn hàng", icon: ShoppingBagIcon },
   { href: "/me/notifications", label: "Thông báo", icon: BellIcon },
 ] as const;

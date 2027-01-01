@@ -10,9 +10,31 @@ const beVietnamPro = Be_Vietnam_Pro({
   display: "swap",
 });
 
+function resolveMetadataBase(): URL {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: "OmniBid – Sàn đấu giá trực tuyến",
   description: "Sàn đấu giá trực tuyến minh bạch, chuẩn xác và đáng tin cậy.",
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "OmniBid",
+    title: "OmniBid – Sàn đấu giá trực tuyến",
+    description: "Sàn đấu giá trực tuyến minh bạch, chuẩn xác và đáng tin cậy.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "OmniBid – Sàn đấu giá trực tuyến",
+    description: "Sàn đấu giá trực tuyến minh bạch, chuẩn xác và đáng tin cậy.",
+  },
   icons: {
     icon: [
       {

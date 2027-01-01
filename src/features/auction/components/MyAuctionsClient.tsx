@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { RotateCcw } from "lucide-react";
 import {
   Button,
   DataTable,
@@ -22,6 +23,10 @@ import type { MyAuctionItem } from "@/lib/api/contract";
 import { formatDateTime, formatDisplayCode, formatMoney } from "@/lib/format";
 import { AUCTION_STATUS_META, AuctionStatus } from "@/types/enums";
 import { useMyAuctions } from "../hooks";
+import {
+  RelistAuctionModal,
+  type RelistAuctionSource,
+} from "./RelistAuctionModal";
 
 type StatusFilter = "ALL" | AuctionStatus;
 
@@ -51,6 +56,9 @@ export function MyAuctionsClient() {
   const pageParam = Math.max(0, Number(searchParams.get("page") ?? "0") || 0);
 
   const [searchInput, setSearchInput] = useState(keywordParam);
+  const [relistSource, setRelistSource] = useState<RelistAuctionSource | null>(
+    null
+  );
 
   useEffect(() => {
     const trimmed = searchInput.trim();
@@ -110,6 +118,24 @@ export function MyAuctionsClient() {
       >
         Quản lý
       </Link>
+      {(row.status === AuctionStatus.UNSOLD ||
+        row.status === AuctionStatus.CANCELLED) && (
+        <button
+          type="button"
+          onClick={() =>
+            setRelistSource({
+              id: row.id,
+              title: row.title,
+              startPrice: row.startPrice,
+              reservePrice: row.reservePrice,
+            })
+          }
+          className="inline-flex min-h-11 md:min-h-8 items-center gap-1 rounded-md border border-border-brand bg-surface px-3 md:px-2.5 text-small md:text-caption font-medium text-text hover:bg-surface-subtle transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+        >
+          <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Đăng lại nhanh</span>
+        </button>
+      )}
       {row.orderId !== null && (
         <Link
           href={`/orders/${row.orderId}`}
@@ -441,6 +467,12 @@ export function MyAuctionsClient() {
           )}
         </>
       )}
+
+      <RelistAuctionModal
+        open={relistSource !== null}
+        onClose={() => setRelistSource(null)}
+        sourceAuction={relistSource}
+      />
     </div>
   );
 }

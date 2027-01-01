@@ -1,4 +1,8 @@
-import type { Notification, Page } from "@/lib/api/contract";
+import type {
+  Notification,
+  Page,
+  ReadAllNotificationsResponse,
+} from "@/lib/api/contract";
 import { NotificationType, UserRole } from "@/types/enums";
 import { requireMockAuth } from "../auth";
 import { getMockDb, persistMockDb } from "../db";
@@ -112,4 +116,25 @@ export function handleMarkNotificationRead(
   }
 
   return toNotificationDto(item);
+}
+
+export function handleMarkAllNotificationsRead(
+  authHeader: string | undefined
+): ReadAllNotificationsResponse {
+  const user = requireMockAuth(authHeader, [UserRole.USER]);
+  const db = getMockDb();
+
+  let updatedCount = 0;
+  for (const item of db.notifications) {
+    if (item.userId === user.id && !item.isRead) {
+      item.isRead = true;
+      updatedCount += 1;
+    }
+  }
+
+  if (updatedCount > 0) {
+    persistMockDb();
+  }
+
+  return { updatedCount };
 }

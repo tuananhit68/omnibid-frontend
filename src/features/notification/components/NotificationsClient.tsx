@@ -2,10 +2,8 @@
 
 import { useCallback, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  NOTIFICATION_TYPE_META,
-  NotificationType,
-} from "@/types/enums";
+import { CheckCheck } from "lucide-react";
+import type { NotificationType } from "@/types/enums";
 import { ApiError } from "@/lib/api/types";
 import { getErrorMessage } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
@@ -18,55 +16,19 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Button } from "@/components/ui/Button";
 import { BellIcon } from "@/components/icons";
 import {
+  useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
   useUnreadNotificationCount,
 } from "../hooks";
+import {
+  NOTIFICATION_TYPE_OPTIONS,
+  VALID_NOTIFICATION_TYPES,
+} from "../notification-meta";
 import type { NotificationListParams, NotificationReadTab } from "../types";
 import { NotificationItem } from "./NotificationItem";
 
 const PAGE_SIZE = 20;
-
-const NOTIFICATION_TYPE_OPTIONS: Array<{
-  value: "" | NotificationType;
-  label: string;
-}> = [
-  { value: "", label: "Tất cả loại thông báo" },
-  {
-    value: NotificationType.OUTBID,
-    label: NOTIFICATION_TYPE_META[NotificationType.OUTBID].label,
-  },
-  {
-    value: NotificationType.AUCTION_RESULT,
-    label: NOTIFICATION_TYPE_META[NotificationType.AUCTION_RESULT].label,
-  },
-  {
-    value: NotificationType.AUCTION_CANCELLED,
-    label: NOTIFICATION_TYPE_META[NotificationType.AUCTION_CANCELLED].label,
-  },
-  {
-    value: NotificationType.AUCTION_ENDING_SOON,
-    label: NOTIFICATION_TYPE_META[NotificationType.AUCTION_ENDING_SOON].label,
-  },
-  {
-    value: NotificationType.ORDER_UPDATE,
-    label: NOTIFICATION_TYPE_META[NotificationType.ORDER_UPDATE].label,
-  },
-  {
-    value: NotificationType.REPORT_RESOLVED,
-    label: NOTIFICATION_TYPE_META[NotificationType.REPORT_RESOLVED].label,
-  },
-  {
-    value: NotificationType.ACCOUNT_WARNING,
-    label: NOTIFICATION_TYPE_META[NotificationType.ACCOUNT_WARNING].label,
-  },
-  {
-    value: NotificationType.ACCOUNT_BANNED,
-    label: NOTIFICATION_TYPE_META[NotificationType.ACCOUNT_BANNED].label,
-  },
-];
-
-const VALID_TYPES = new Set<string>(Object.values(NotificationType));
 
 export function NotificationsClient() {
   const router = useRouter();
@@ -76,7 +38,9 @@ export function NotificationsClient() {
   const tab: NotificationReadTab =
     searchParams.get("isRead") === "false" ? "unread" : "all";
   const rawType = searchParams.get("type") ?? "";
-  const selectedType: NotificationType | undefined = VALID_TYPES.has(rawType)
+  const selectedType: NotificationType | undefined = VALID_NOTIFICATION_TYPES.has(
+    rawType
+  )
     ? (rawType as NotificationType)
     : undefined;
   const rawPage = Number(searchParams.get("page") ?? "0");
@@ -96,6 +60,7 @@ export function NotificationsClient() {
   const listQuery = useNotifications(queryParams);
   const { unreadCount } = useUnreadNotificationCount();
   const markReadMutation = useMarkNotificationRead();
+  const markAllMutation = useMarkAllNotificationsRead();
 
   const updateQuery = useCallback(
     (updates: {
@@ -148,11 +113,25 @@ export function NotificationsClient() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-h1 text-text">Thông báo</h1>
-        <p className="text-body text-text-secondary">
-          Cập nhật lượt đặt giá, kết quả phiên đấu giá, đơn hàng và kết quả báo cáo của bạn.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-h1 text-text">Thông báo</h1>
+          <p className="text-body text-text-secondary">
+            Cập nhật lượt đặt giá, kết quả phiên đấu giá, đơn hàng và đánh giá của bạn.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          loading={markAllMutation.isPending}
+          disabled={unreadCount === 0 || markAllMutation.isPending}
+          leftIcon={<CheckCheck className="size-4" aria-hidden="true" />}
+          onClick={() => markAllMutation.mutate()}
+          className="shrink-0"
+        >
+          Đánh dấu tất cả đã đọc
+        </Button>
       </div>
 
       {/* Thanh tab + lọc loại */}

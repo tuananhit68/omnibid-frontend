@@ -123,7 +123,7 @@ export function BidForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-3 border-t border-border-subtle pt-4"
+      className="space-y-2.5 border-t border-border-subtle pt-3"
       noValidate
     >
       {autoOutbidMsg && (

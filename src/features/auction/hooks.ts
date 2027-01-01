@@ -32,6 +32,10 @@ import {
   updateAuction,
   upsertAutoBid,
 } from "./api";
+import {
+  priceHistoryKey,
+  syncPriceHistoryOnBidEvent,
+} from "./price-history-hooks";
 import type {
   AuctionListParams,
   CancelAuctionPayload,
@@ -249,6 +253,9 @@ export function usePlaceBid() {
       void queryClient.invalidateQueries({
         queryKey: auctionKeys.myAutoBid(variables.auctionId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: priceHistoryKey(variables.auctionId),
+      });
     },
   });
 }
@@ -273,6 +280,9 @@ export function useUpsertAutoBid(auctionId: number) {
       });
       void queryClient.invalidateQueries({
         queryKey: ["auctions", "bids", auctionId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: priceHistoryKey(auctionId),
       });
     },
   });
@@ -365,6 +375,8 @@ export function useAuctionRealtime(
 
         if (!accepted) return;
 
+        syncPriceHistoryOnBidEvent(queryClient, auctionId, event);
+
         if (event.bid) {
           const newBid = event.bid;
           queryClient.setQueriesData<InfiniteData<Page<BidHistoryItem>>>(
@@ -449,6 +461,7 @@ export function useAuctionRealtime(
   const handleReconnect = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: auctionKeys.detail(auctionId) });
     queryClient.invalidateQueries({ queryKey: ["auctions", "bids", auctionId] });
+    queryClient.invalidateQueries({ queryKey: priceHistoryKey(auctionId) });
   }, [auctionId, queryClient]);
 
   return useAuctionChannel(auctionId, handleEvent, {

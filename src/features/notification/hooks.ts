@@ -9,7 +9,11 @@ import {
   useQueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
-import type { Notification, Page } from "@/lib/api/contract";
+import type {
+  Notification,
+  Page,
+  ReadAllNotificationsResponse,
+} from "@/lib/api/contract";
 import { ApiError } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/session";
 import { getErrorMessage } from "@/lib/errors";
@@ -20,6 +24,7 @@ import { useToast } from "@/components/ui/Toast";
 import {
   getNotifications,
   getUnreadNotificationCount,
+  markAllNotificationsRead,
   markNotificationRead,
 } from "./api";
 import type { NotificationListParams } from "./types";
@@ -190,6 +195,77 @@ export function useMarkNotificationRead() {
           ? getErrorMessage(err.code, err.message)
           : getErrorMessage("INTERNAL_ERROR");
       showErrorToast(message, "Không thể đánh dấu đã đọc");
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    },
+  });
+}
+
+/**
+ * Đánh dấu tất cả thông báo đã đọc — Optimistic update + rollback khi lỗi
+ */
+export function useMarkAllNotificationsRead() {
+  const queryClient = useQueryClient();
+  const { error: showErrorToast, success: showSuccessToast } = useToast();
+
+  return useMutation<ReadAllNotificationsResponse, unknown, void, MarkReadContext>({
+    mutationFn: markAllNotificationsRead,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: notificationKeys.all });
+
+      const previousQueries = queryClient.getQueriesData<unknown>({
+        queryKey: notificationKeys.all,
+      });
+
+      for (const [key, data] of previousQueries) {
+        if (!isNotificationPage(data)) continue;
+
+        const listParams =
+          Array.isArray(key) &&
+          key[1] === "list" &&
+          typeof key[2] === "object" &&
+          key[2] !== null
+            ? (key[2] as NotificationListParams)
+            : null;
+
+        if (listParams?.isRead === false) {
+          queryClient.setQueryData<Page<Notification>>(key, {
+            ...data,
+            content: [],
+            totalElements: 0,
+            totalPages: 0,
+          });
+        } else {
+          queryClient.setQueryData<Page<Notification>>(key, {
+            ...data,
+            content: data.content.map((item) => ({ ...item, isRead: true })),
+          });
+        }
+      }
+
+      queryClient.setQueryData<number>(notificationKeys.unreadCount(), 0);
+
+      return { previousQueries };
+    },
+    onSuccess: (res) => {
+      if (res.updatedCount > 0) {
+        showSuccessToast(
+          `Đã đánh dấu ${res.updatedCount} thông báo là đã đọc.`
+        );
+      }
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previousQueries) {
+        for (const [key, data] of context.previousQueries) {
+          queryClient.setQueryData(key, data);
+        }
+      }
+      const message =
+        err instanceof ApiError
+          ? getErrorMessage(err.code, err.message)
+          : getErrorMessage("INTERNAL_ERROR");
+      showErrorToast(message, "Không thể đánh dấu tất cả đã đọc");
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });

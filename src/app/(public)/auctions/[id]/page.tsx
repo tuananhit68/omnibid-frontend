@@ -5,6 +5,7 @@ import {
   fetchAuctionBidsServer,
   fetchAuctionDetailServer,
 } from "@/features/auction";
+import { formatDateTime, formatMoney } from "@/lib/format";
 
 interface AuctionDetailPageProps {
   params: Promise<{ id: string }>;
@@ -13,21 +14,49 @@ interface AuctionDetailPageProps {
 export async function generateMetadata({
   params,
 }: AuctionDetailPageProps): Promise<Metadata> {
-  const { id } = await params;
-  const auctionId = Number(id);
-  if (!Number.isInteger(auctionId) || auctionId <= 0) {
-    return { title: "Không tìm thấy phiên đấu giá | OmniBid" };
-  }
+  try {
+    const { id } = await params;
+    const auctionId = Number(id);
+    if (!Number.isInteger(auctionId) || auctionId <= 0) {
+      return { title: "Không tìm thấy phiên đấu giá | OmniBid" };
+    }
 
-  const result = await fetchAuctionDetailServer(auctionId);
-  if (!result.data) {
-    return { title: `Phiên đấu giá #${auctionId} | OmniBid` };
-  }
+    const result = await fetchAuctionDetailServer(auctionId);
+    if (!result.data) {
+      return { title: `Phiên đấu giá #${auctionId} | OmniBid` };
+    }
 
-  return {
-    title: `${result.data.title} | OmniBid`,
-    description: result.data.description.slice(0, 160),
-  };
+    const auction = result.data;
+    const title = `${auction.title} | OmniBid`;
+    const pricePart = `Giá hiện tại: ${formatMoney(auction.currentPrice)}`;
+    const endPart = `Kết thúc: ${formatDateTime(auction.endTime)}`;
+    const snippet = auction.description.trim().slice(0, 110);
+    const description = snippet
+      ? `${pricePart} · ${endPart}. ${snippet}`
+      : `${pricePart} · ${endPart} trên sàn đấu giá OmniBid.`;
+    const images = auction.primaryImageUrl
+      ? [{ url: auction.primaryImageUrl, alt: auction.title }]
+      : undefined;
+
+    return {
+      title,
+      description,
+      openGraph: {
+        type: "website",
+        title,
+        description,
+        images,
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: auction.primaryImageUrl ? [auction.primaryImageUrl] : undefined,
+      },
+    };
+  } catch {
+    return { title: "Phiên đấu giá | OmniBid" };
+  }
 }
 
 export default async function AuctionDetailPage({

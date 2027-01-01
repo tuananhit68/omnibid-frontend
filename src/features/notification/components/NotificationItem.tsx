@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Notification } from "@/lib/api/contract";
-import { NotificationType } from "@/types/enums";
 import { cn } from "@/lib/cn";
 import {
   formatDateTime,
@@ -13,7 +12,10 @@ import {
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { CheckIcon, ChevronDownIcon } from "@/components/icons";
+import { getNotificationTargetHref } from "../notification-meta";
 import { NotificationTypeIcon } from "./NotificationTypeIcon";
+
+export { getNotificationTargetHref };
 
 export interface NotificationItemProps {
   notification: Notification;
@@ -21,27 +23,6 @@ export interface NotificationItemProps {
   markingId?: number | null;
   compact?: boolean;
   onNavigate?: () => void;
-}
-
-export function getNotificationTargetHref(
-  notification: Notification
-): string | null {
-  if (
-    notification.type === NotificationType.ACCOUNT_WARNING ||
-    notification.type === NotificationType.ACCOUNT_BANNED ||
-    notification.refType === "USER" ||
-    notification.refType === "STRIKE"
-  ) {
-    return "/me/profile";
-  }
-  if (!notification.refId) return null;
-  if (notification.refType === "AUCTION") {
-    return `/auctions/${notification.refId}`;
-  }
-  if (notification.refType === "ORDER") {
-    return `/orders/${notification.refId}`;
-  }
-  return null;
 }
 
 export function NotificationItem({

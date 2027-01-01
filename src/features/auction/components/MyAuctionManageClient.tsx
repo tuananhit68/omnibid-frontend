@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { RotateCcw } from "lucide-react";
 import {
   Button,
   Card,
@@ -39,6 +40,7 @@ import {
 } from "../hooks";
 import { AuctionScheduleForm } from "./AuctionScheduleForm";
 import { BidHistoryTable } from "./BidHistoryTable";
+import { RelistAuctionModal } from "./RelistAuctionModal";
 import { ReserveBadge } from "./ReserveBadge";
 
 export interface MyAuctionManageClientProps {
@@ -49,6 +51,7 @@ export function MyAuctionManageClient({ auctionId }: MyAuctionManageClientProps)
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [relistOpen, setRelistOpen] = useState(false);
 
   const detailQuery = useAuctionDetail(auctionId);
   const bidsQuery = useAuctionBidsInfinite(auctionId, 20);
@@ -58,12 +61,13 @@ export function MyAuctionManageClient({ auctionId }: MyAuctionManageClientProps)
   const auction = detailQuery.data?.data ?? null;
   const serverOffsetMs = detailQuery.data?.serverOffsetMs ?? 0;
 
-  // Chỉ kiểm tra trạng thái sản phẩm khi phiên UNSOLD hoặc CANCELLED để hiển thị nút "Tạo phiên mới"
+  // Kiểm tra trạng thái sản phẩm khi phiên UNSOLD, CANCELLED hoặc ENDED để hiển thị nút Đăng lại nhanh
   const shouldCheckProduct =
     auction !== null &&
     auction.viewerIsSeller &&
     (auction.status === AuctionStatus.UNSOLD ||
-      auction.status === AuctionStatus.CANCELLED);
+      auction.status === AuctionStatus.CANCELLED ||
+      auction.status === AuctionStatus.ENDED);
   const productQuery = useProductDetail(
     shouldCheckProduct && auction ? auction.productId : 0
   );
@@ -136,7 +140,8 @@ export function MyAuctionManageClient({ auctionId }: MyAuctionManageClientProps)
     auction.status === AuctionStatus.CANCELLED;
   const canCancel = isScheduled || (isActive && auction.bidCount === 0);
   const canRecreateAuction =
-    isUnsoldOrCancelled && productQuery.data?.status === ProductStatus.AVAILABLE;
+    (isUnsoldOrCancelled || isEnded) &&
+    productQuery.data?.status === ProductStatus.AVAILABLE;
 
   const handleConfirmCancel = async (reason?: string) => {
     const trimmed = (reason ?? "").trim();
@@ -177,6 +182,17 @@ export function MyAuctionManageClient({ auctionId }: MyAuctionManageClientProps)
             <span className="text-caption text-text-tertiary tabular">
               {formatDisplayCode("AUC", auction.id)}
             </span>
+            {auction.relistedFromAuctionId != null && (
+              <Link
+                href={`/me/auctions/${auction.relistedFromAuctionId}`}
+                className="inline-flex items-center gap-1 rounded-full border border-border-brand bg-surface-subtle px-2.5 py-0.5 text-caption font-medium text-primary-600 hover:bg-primary-50 tabular"
+              >
+                <RotateCcw className="size-3 shrink-0" aria-hidden="true" />
+                <span>
+                  Đăng lại từ phiên #{auction.relistedFromAuctionId}
+                </span>
+              </Link>
+            )}
             {(isActive || isScheduled) && showReconnectingBanner && (
               <span className="text-caption text-warning-strong">
                 Đang kết nối lại cập nhật trực tiếp…
@@ -400,14 +416,27 @@ export function MyAuctionManageClient({ auctionId }: MyAuctionManageClientProps)
                   </p>
                 </div>
               </div>
-              {auction.orderId !== null && auction.orderId !== undefined && (
-                <Link
-                  href={`/orders/${auction.orderId}`}
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-primary-600 px-4 text-small font-semibold text-text-inverse hover:bg-primary-700 transition-colors"
-                >
-                  Xem đơn hàng
-                </Link>
-              )}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {canRecreateAuction && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    leftIcon={<RotateCcw className="size-4" aria-hidden="true" />}
+                    onClick={() => setRelistOpen(true)}
+                  >
+                    Đăng lại nhanh
+                  </Button>
+                )}
+                {auction.orderId !== null && auction.orderId !== undefined && (
+                  <Link
+                    href={`/orders/${auction.orderId}`}
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-primary-600 px-4 text-small font-semibold text-text-inverse hover:bg-primary-700 transition-colors"
+                  >
+                    Xem đơn hàng
+                  </Link>
+                )}
+              </div>
             </div>
           )}
 
@@ -426,13 +455,24 @@ export function MyAuctionManageClient({ auctionId }: MyAuctionManageClientProps)
                 )}
               </div>
               {canRecreateAuction && (
-                <Link
-                  href={`/me/auctions/new?productId=${auction.productId}`}
-                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 text-small font-semibold text-text-inverse hover:bg-primary-700 transition-colors"
-                >
-                  <GavelIcon className="size-4" />
-                  <span>Tạo phiên mới cho sản phẩm</span>
-                </Link>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    leftIcon={<RotateCcw className="size-4" aria-hidden="true" />}
+                    onClick={() => setRelistOpen(true)}
+                  >
+                    Đăng lại nhanh
+                  </Button>
+                  <Link
+                    href={`/me/auctions/new?productId=${auction.productId}`}
+                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border-brand bg-surface px-4 text-small font-medium text-text hover:bg-surface-subtle transition-colors"
+                  >
+                    <GavelIcon className="size-4" />
+                    <span>Tạo phiên tùy chỉnh</span>
+                  </Link>
+                </div>
               )}
             </div>
           )}
@@ -486,6 +526,18 @@ export function MyAuctionManageClient({ auctionId }: MyAuctionManageClientProps)
         reasonLabel="Lý do hủy phiên"
         reasonPlaceholder="Nhập lý do hủy phiên đấu giá…"
         loading={cancelMutation.isPending}
+      />
+
+      <RelistAuctionModal
+        open={relistOpen}
+        onClose={() => setRelistOpen(false)}
+        sourceAuction={{
+          id: auction.id,
+          title: auction.title,
+          startPrice: auction.startPrice,
+          bidIncrement: auction.bidIncrement,
+          reservePrice: auction.reservePrice ?? null,
+        }}
       />
     </div>
   );

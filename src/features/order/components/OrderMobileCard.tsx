@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { formatDisplayCode, formatMoney } from "@/lib/format";
 import { getButtonClassName } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { OrderStatus } from "@/types/enums";
 import type { OrderRole, OrderSummary } from "../types";
 import { isOrderActionNeeded, OrderDeadlineCell } from "./OrderDeadlineCell";
 
@@ -81,15 +82,28 @@ export function OrderMobileCard({
 
       <div className="flex items-center justify-between gap-2">
         <OrderDeadlineCell order={order} serverOffsetMs={serverOffsetMs} />
-        <Link
-          href={`/orders/${order.id}`}
-          className={getButtonClassName({
-            variant: needsAction ? "primary" : "outline",
-            size: "md",
-          })}
-        >
-          Xem
-        </Link>
+        <div className="flex items-center gap-2">
+          {order.status === OrderStatus.COMPLETED && (
+            <Link
+              href={`/orders/${order.id}#order-reviews`}
+              className={getButtonClassName({
+                variant: "secondary",
+                size: "md",
+              })}
+            >
+              Đánh giá
+            </Link>
+          )}
+          <Link
+            href={`/orders/${order.id}`}
+            className={getButtonClassName({
+              variant: needsAction ? "primary" : "outline",
+              size: "md",
+            })}
+          >
+            Xem
+          </Link>
+        </div>
       </div>
     </div>
   );

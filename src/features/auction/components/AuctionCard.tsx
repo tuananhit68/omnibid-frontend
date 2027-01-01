@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Star, Store } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { getButtonClassName } from "@/components/ui/Button";
 import { useSharedNowMs } from "@/components/ui/CountdownTimer";
+import { SellerTierBadge } from "@/features/shop/components/SellerTierBadge";
+import { WatchlistButton } from "@/features/watchlist";
 import { formatProductCategoryLabel } from "@/lib/category";
 import { calculateCountdown, formatDateTime, formatMoney } from "@/lib/format";
 import { AUCTION_STATUS_META, AuctionStatus } from "@/types/enums";
@@ -64,27 +66,41 @@ export function AuctionCard({
     auction.categoryName,
     auction.customCategoryName
   );
+  const shopHref = auction.shopSlug
+    ? `/shops/${encodeURIComponent(auction.shopSlug)}`
+    : null;
+  const hasShopRating = (auction.sellerRatingCount ?? 0) > 0;
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border-brand bg-surface transition-colors hover:border-border-strong">
-      <Link
-        href={`/auctions/${auction.id}`}
-        tabIndex={-1}
-        aria-hidden="true"
-        className="relative block aspect-4/3 w-full overflow-hidden bg-surface-subtle"
-      >
-        <SafeImage
-          src={auction.primaryImageUrl}
-          alt=""
-          fill
-          priority={priority}
-          sizes={sizes}
-          className="size-full object-cover"
-        />
-        <div className="absolute left-3 top-3">
+      <div className="relative aspect-4/3 w-full overflow-hidden bg-surface-subtle">
+        <Link
+          href={`/auctions/${auction.id}`}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="block size-full"
+        >
+          <SafeImage
+            src={auction.primaryImageUrl}
+            alt=""
+            fill
+            priority={priority}
+            sizes={sizes}
+            className="size-full object-cover"
+          />
+        </Link>
+        <div className="pointer-events-none absolute left-3 top-3">
           <StatusBadge statusType="auction" value={auction.status} />
         </div>
-      </Link>
+        <div className="absolute right-2.5 top-2.5 z-10">
+          <WatchlistButton
+            auctionId={auction.id}
+            status={auction.status}
+            isWatching={auction.isWatching}
+            watchCount={auction.watchCount}
+          />
+        </div>
+      </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="space-y-1.5">
@@ -114,6 +130,39 @@ export function AuctionCard({
           >
             {auction.title}
           </Link>
+
+          {(auction.shopName || auction.sellerTier) && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-caption text-text-secondary">
+              {auction.shopName &&
+                (shopHref ? (
+                  <Link
+                    href={shopHref}
+                    title={auction.shopName}
+                    className="inline-flex max-w-40 items-center gap-1 font-medium text-text-secondary hover:text-primary-600 truncate"
+                  >
+                    <Store className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{auction.shopName}</span>
+                  </Link>
+                ) : (
+                  <span className="inline-flex max-w-40 items-center gap-1 font-medium truncate">
+                    <Store className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{auction.shopName}</span>
+                  </span>
+                ))}
+              {hasShopRating && (
+                <span className="inline-flex items-center gap-0.5 font-medium text-text tabular">
+                  <Star
+                    className="size-3 text-warning fill-warning shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{(auction.sellerRatingAvg ?? 0).toFixed(1)}</span>
+                </span>
+              )}
+              {auction.sellerTier && (
+                <SellerTierBadge tier={auction.sellerTier} size="sm" />
+              )}
+            </div>
+          )}
         </div>
 
         <div className="mt-auto space-y-2.5 border-t border-border-subtle pt-3">

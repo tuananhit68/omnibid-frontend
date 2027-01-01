@@ -5,9 +5,11 @@ import { getErrorMessage } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { UserRole } from "@/types/enums";
 import { useMe } from "../hooks";
 import { ProfileInfoCard } from "./ProfileInfoCard";
 import { AccountStrikesCard } from "./AccountStrikesCard";
+import { EmailPreferencesCard } from "./EmailPreferencesCard";
 import { ChangePasswordCard } from "./ChangePasswordCard";
 import { SetPasswordCard } from "./SetPasswordCard";
 import { SessionSecurityCard } from "./SessionSecurityCard";
@@ -98,6 +100,7 @@ export function ProfilePageClient() {
 
       <AccountStrikesCard profile={profile} />
       <ProfileInfoCard profile={profile} />
+      {profile.role !== UserRole.ADMIN && <EmailPreferencesCard />}
       {profile.hasPassword === false ? (
         <SetPasswordCard />
       ) : (

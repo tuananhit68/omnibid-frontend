@@ -1,5 +1,9 @@
 import { apiRequest } from "@/lib/api/client";
-import type { Notification, Page } from "@/lib/api/contract";
+import type {
+  Notification,
+  Page,
+  ReadAllNotificationsResponse,
+} from "@/lib/api/contract";
 import type { NotificationListParams } from "./types";
 
 /**
@@ -45,5 +49,15 @@ export async function markNotificationRead(id: number): Promise<Notification> {
   return apiRequest<Notification>({
     method: "POST",
     url: `/notifications/${id}/read`,
+  });
+}
+
+/**
+ * POST /notifications/read-all — Đánh dấu tất cả thông báo đã đọc
+ */
+export async function markAllNotificationsRead(): Promise<ReadAllNotificationsResponse> {
+  return apiRequest<ReadAllNotificationsResponse>({
+    method: "POST",
+    url: "/notifications/read-all",
   });
 }

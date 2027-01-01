@@ -1,10 +1,14 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
+import {
+  SavedSearchDropdown,
+  useDismissSearchDropdown,
+} from "@/features/saved-search";
 import { Button, getButtonClassName } from "@/components/ui/Button";
 import {
   CategoryIcon,
@@ -75,8 +79,14 @@ export function HomeClient({
   const router = useRouter();
   const { user, ready } = useSession();
   const [keyword, setKeyword] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const heroSearchRef = useRef<HTMLDivElement | null>(null);
   const [allCategoriesOpen, setAllCategoriesOpen] = useState(false);
   const [recommendSeed, setRecommendSeed] = useState(0);
+
+  useDismissSearchDropdown(searchFocused, heroSearchRef, () =>
+    setSearchFocused(false)
+  );
 
   const recommendUserKey = ready ? String(user?.id ?? "guest") : "init";
   const {
@@ -150,6 +160,7 @@ export function HomeClient({
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
+    setSearchFocused(false);
     const trimmed = keyword.trim();
     router.push(
       trimmed ? `/auctions?keyword=${encodeURIComponent(trimmed)}` : "/auctions"
@@ -176,15 +187,20 @@ export function HomeClient({
             role="search"
             className="flex flex-col gap-2.5 sm:flex-row"
           >
-            <div className="relative flex-1">
+            <div ref={heroSearchRef} className="relative flex-1 text-left">
               <SearchIcon className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-text-placeholder" />
               <input
                 type="search"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
                 placeholder="Tìm đồng hồ, máy ảnh…"
                 aria-label="Tìm kiếm phiên đấu giá"
                 className="h-12 w-full rounded-lg border border-border-brand bg-surface-subtle pl-11 pr-4 text-body-lg md:text-body text-text placeholder:text-text-placeholder transition-colors focus-visible:border-primary-600 focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+              />
+              <SavedSearchDropdown
+                open={searchFocused}
+                onClose={() => setSearchFocused(false)}
               />
             </div>
             <Button type="submit" variant="primary" size="lg" className="sm:h-12 sm:px-6">

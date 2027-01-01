@@ -199,15 +199,28 @@ export function MyOrdersClient() {
         render: (row) => {
           const needsAction = isOrderActionNeeded(row, role);
           return (
-            <Link
-              href={`/orders/${row.id}`}
-              className={getButtonClassName({
-                variant: needsAction ? "primary" : "outline",
-                size: "sm",
-              })}
-            >
-              Xem
-            </Link>
+            <div className="inline-flex items-center justify-end gap-2">
+              {row.status === OrderStatus.COMPLETED && (
+                <Link
+                  href={`/orders/${row.id}#order-reviews`}
+                  className={getButtonClassName({
+                    variant: "secondary",
+                    size: "sm",
+                  })}
+                >
+                  Đánh giá
+                </Link>
+              )}
+              <Link
+                href={`/orders/${row.id}`}
+                className={getButtonClassName({
+                  variant: needsAction ? "primary" : "outline",
+                  size: "sm",
+                })}
+              >
+                Xem
+              </Link>
+            </div>
           );
         },
       },

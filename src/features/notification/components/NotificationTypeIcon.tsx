@@ -1,6 +1,13 @@
 "use client";
 
-import { AlertTriangle, Ban, Clock } from "lucide-react";
+import {
+  AlertTriangle,
+  Ban,
+  BookmarkCheck,
+  CalendarClock,
+  Clock,
+  Star,
+} from "lucide-react";
 import { cn } from "@/lib/cn";
 import { NotificationType } from "@/types/enums";
 import {
@@ -26,6 +33,9 @@ const TYPE_STYLE: Record<NotificationType, string> = {
   [NotificationType.REPORT_RESOLVED]: "bg-neutral-bg text-neutral",
   [NotificationType.ACCOUNT_WARNING]: "bg-warning-bg text-warning-strong",
   [NotificationType.ACCOUNT_BANNED]: "bg-danger-bg text-danger",
+  [NotificationType.WATCHLIST_STARTING_SOON]: "bg-info-bg text-info",
+  [NotificationType.NEW_REVIEW]: "bg-success-bg text-success-strong",
+  [NotificationType.SAVED_SEARCH_MATCH]: "bg-primary-50 text-primary-600",
 };
 
 export function NotificationTypeIcon({
@@ -53,6 +63,12 @@ export function NotificationTypeIcon({
         return <AlertTriangle className={iconClass} aria-hidden="true" />;
       case NotificationType.ACCOUNT_BANNED:
         return <Ban className={iconClass} aria-hidden="true" />;
+      case NotificationType.WATCHLIST_STARTING_SOON:
+        return <CalendarClock className={iconClass} aria-hidden="true" />;
+      case NotificationType.NEW_REVIEW:
+        return <Star className={iconClass} aria-hidden="true" />;
+      case NotificationType.SAVED_SEARCH_MATCH:
+        return <BookmarkCheck className={iconClass} aria-hidden="true" />;
     }
   };
 

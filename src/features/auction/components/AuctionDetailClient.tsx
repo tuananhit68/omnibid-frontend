@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock } from "lucide-react";
+import { Clock, RotateCcw } from "lucide-react";
 import { useSession } from "@/lib/auth/session";
 import { isApiError } from "@/lib/api/types";
 import { formatProductCategoryLabel } from "@/lib/category";
@@ -42,8 +42,10 @@ import { AutoBidPanel } from "./AutoBidPanel";
 import { BidForm } from "./BidForm";
 import { BidHistoryTable } from "./BidHistoryTable";
 import { ImageGallery } from "./ImageGallery";
+import { PriceHistoryChart } from "./PriceHistoryChart";
 import { PricePanel } from "./PricePanel";
 import { ReserveBadge } from "./ReserveBadge";
+import { SellerSummaryCard } from "./SellerSummaryCard";
 
 export interface AuctionDetailClientProps {
   auctionId: number;
@@ -271,6 +273,15 @@ export function AuctionDetailClient({
           <span className="text-caption text-text-tertiary tabular">
             {formatDisplayCode("AUC", auction.id)}
           </span>
+          {auction.relistedFromAuctionId != null && (
+            <Link
+              href={`/auctions/${auction.relistedFromAuctionId}`}
+              className="inline-flex items-center gap-1 rounded-full border border-border-brand bg-surface-subtle px-2.5 py-0.5 text-caption font-medium text-primary-600 hover:bg-primary-50 tabular"
+            >
+              <RotateCcw className="size-3 shrink-0" aria-hidden="true" />
+              <span>Đăng lại từ phiên #{auction.relistedFromAuctionId}</span>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -292,12 +303,12 @@ export function AuctionDetailClient({
           <ImageGallery images={auction.images} title={auction.title} />
         </div>
 
-        {/* 2. Card giá + đặt giá + báo cáo */}
+        {/* 2. Card giá + đặt giá + cửa hàng + báo cáo (cuộn tự nhiên, không sticky che nút) */}
         <div
           id="bid-card"
-          className="min-w-0 scroll-mt-20 space-y-4 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-20"
+          className="min-w-0 scroll-mt-20 space-y-4 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-4 lg:self-start"
         >
-          <Card className="space-y-5">
+          <Card className="space-y-4 p-4 md:p-5">
             <PricePanel
               status={auction.status}
               currentPrice={auction.currentPrice}
@@ -566,6 +577,9 @@ export function AuctionDetailClient({
             )}
           </Card>
 
+          {/* Thông tin cửa hàng người bán & Watchlist */}
+          <SellerSummaryCard auction={auction} />
+
           {/* Báo cáo vi phạm */}
           {!isAdmin && !auction.viewerIsSeller && (
             <Card className="p-5 space-y-3">
@@ -625,8 +639,13 @@ export function AuctionDetailClient({
           </p>
         </Card>
 
-        {/* 4. Lịch sử đặt giá */}
-        <Card className="min-w-0 space-y-4 lg:col-span-7 lg:col-start-1 lg:row-start-3">
+        {/* 4. Biểu đồ biến động giá */}
+        <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-3">
+          <PriceHistoryChart auctionId={auction.id} />
+        </div>
+
+        {/* 5. Lịch sử đặt giá */}
+        <Card className="min-w-0 space-y-4 lg:col-span-7 lg:col-start-1 lg:row-start-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-h3 text-text">Lịch sử đặt giá</h2>
             <span className="text-caption text-text-tertiary tabular">

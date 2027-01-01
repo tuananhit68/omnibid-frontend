@@ -15,6 +15,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { OrderProgress } from "@/components/ui/OrderProgress";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { BuyerReputationTrigger } from "@/features/review/components";
 import {
   CancelOrderDialog,
   type CancelOrderTarget,
@@ -254,6 +255,10 @@ export function AdminOrderDetailClient({ orderId }: { orderId: number }) {
                       {formatDisplayCode("USR", order.buyer.id)}
                     </span>
                     <StatusBadge statusType="user" value={order.buyer.status} />
+                    <BuyerReputationTrigger
+                      buyerId={order.buyer.id}
+                      buyerName={order.buyer.fullName}
+                    />
                   </div>
                   <p className="truncate text-caption text-text-secondary">
                     {order.buyer.email}

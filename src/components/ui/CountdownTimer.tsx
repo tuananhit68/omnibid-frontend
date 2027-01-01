@@ -118,7 +118,7 @@ export function CountdownTimer({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 md:p-5 rounded-xl border transition-colors",
+        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-3 md:px-4 md:py-3.5 rounded-xl border transition-colors",
         isUrgent
           ? "bg-danger-bg border-danger-border"
           : "bg-warning-bg border-warning-border",

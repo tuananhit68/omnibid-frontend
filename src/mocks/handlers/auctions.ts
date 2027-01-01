@@ -28,15 +28,21 @@ import {
 } from "../seed";
 import { publishAuctionEvent } from "../ws-bus";
 import { paginate } from "./categories";
+import { getMockShopMetadataForSeller } from "./shops";
+import { getMockWatchSummary } from "./watchlist";
 
 const ALLOWED_AUCTION_SORTS = new Set([
   "endTime,asc",
   "createdAt,desc",
   "currentPrice,asc",
   "currentPrice,desc",
+  "sellerRating,desc",
 ]);
 
-function toAuctionSummary(auction: MockAuction): AuctionSummary {
+export function toAuctionSummary(
+  auction: MockAuction,
+  viewerId?: number | null
+): AuctionSummary {
   const db = getMockDb();
   const product = db.products.find((p) => p.id === auction.productId);
   const category = db.categories.find((c) => c.id === product?.categoryId);
@@ -44,6 +50,8 @@ function toAuctionSummary(auction: MockAuction): AuctionSummary {
     product?.images.find((i) => i.isPrimary)?.imageUrl ??
     product?.images[0]?.imageUrl ??
     null;
+  const shopMeta = getMockShopMetadataForSeller(auction.sellerId);
+  const watchMeta = getMockWatchSummary(auction.id, viewerId);
 
   return {
     id: auction.id,
@@ -66,6 +74,8 @@ function toAuctionSummary(auction: MockAuction): AuctionSummary {
     startTime: auction.startTime,
     endTime: auction.endTime,
     createdAt: auction.createdAt,
+    ...shopMeta,
+    ...watchMeta,
   };
 }
 
@@ -136,7 +146,7 @@ export function handleGetRecommendedAuctions(
   const mode = user && hasSignals ? "PERSONALIZED" : "RANDOM";
 
   const scored = activePool.map((auction, idx) => {
-    const summary = toAuctionSummary(auction);
+    const summary = toAuctionSummary(auction, user?.id);
     const catScore = affinity[summary.categoryId] ?? 0;
     const pseudoRand = ((auction.id * 31 + seed * 17 + idx * 13) % 100) / 100;
     const totalScore = mode === "PERSONALIZED" ? catScore * 10 + pseudoRand : pseudoRand;
@@ -160,8 +170,12 @@ export function handleGetRecommendedAuctions(
   };
 }
 
-export function handleGetAuctions(params: URLSearchParams): Page<AuctionSummary> {
+export function handleGetAuctions(
+  params: URLSearchParams,
+  authHeader?: string
+): Page<AuctionSummary> {
   const db = getMockDb();
+  const viewer = resolveOptionalUser(authHeader);
   const keyword = (params.get("keyword") ?? "").trim().toLowerCase();
   const categoryIdParam = params.get("categoryId");
   const minPriceParam = params.get("minPrice");
@@ -242,13 +256,22 @@ export function handleGetAuctions(params: URLSearchParams): Page<AuctionSummary>
         return a.currentPrice - b.currentPrice;
       case "currentPrice,desc":
         return b.currentPrice - a.currentPrice;
+      case "sellerRating,desc": {
+        const scoreA = getMockShopMetadataForSeller(a.sellerId).sellerWeightedScore;
+        const scoreB = getMockShopMetadataForSeller(b.sellerId).sellerWeightedScore;
+        return scoreB - scoreA;
+      }
       case "endTime,asc":
       default:
         return Date.parse(a.endTime) - Date.parse(b.endTime);
     }
   });
 
-  return paginate(list.map(toAuctionSummary), page, size);
+  return paginate(
+    list.map((a) => toAuctionSummary(a, viewer?.id)),
+    page,
+    size
+  );
 }
 
 export function handleGetAuctionDetail(
@@ -284,7 +307,7 @@ export function handleGetAuctionDetail(
     viewer !== null &&
     (viewer.id === auction.sellerId || viewer.id === auction.winnerId);
 
-  const summary = toAuctionSummary(auction);
+  const summary = toAuctionSummary(auction, viewer?.id);
 
   const detail: AuctionDetail = {
     ...summary,

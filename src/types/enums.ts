@@ -165,6 +165,9 @@ export const NotificationType = {
   REPORT_RESOLVED: "REPORT_RESOLVED",
   ACCOUNT_WARNING: "ACCOUNT_WARNING",
   ACCOUNT_BANNED: "ACCOUNT_BANNED",
+  WATCHLIST_STARTING_SOON: "WATCHLIST_STARTING_SOON",
+  NEW_REVIEW: "NEW_REVIEW",
+  SAVED_SEARCH_MATCH: "SAVED_SEARCH_MATCH",
 } as const;
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 
@@ -177,6 +180,36 @@ export const NOTIFICATION_TYPE_META: Record<NotificationType, StatusMeta> = {
   [NotificationType.REPORT_RESOLVED]: { label: "Kết quả báo cáo", tone: "neutral" },
   [NotificationType.ACCOUNT_WARNING]: { label: "Cảnh báo vi phạm", tone: "warning" },
   [NotificationType.ACCOUNT_BANNED]: { label: "Khóa tài khoản", tone: "danger" },
+  [NotificationType.WATCHLIST_STARTING_SOON]: { label: "Phiên theo dõi sắp mở", tone: "info" },
+  [NotificationType.NEW_REVIEW]: { label: "Đánh giá mới", tone: "success" },
+  [NotificationType.SAVED_SEARCH_MATCH]: { label: "Tìm kiếm phù hợp", tone: "info" },
+};
+
+// --------------------------------------------------
+// 5b. SellerTier & ReviewRole (Đợt 4a)
+// --------------------------------------------------
+export const SellerTier = {
+  NEW: "NEW",
+  TRUSTED: "TRUSTED",
+  TOP_RATED: "TOP_RATED",
+} as const;
+export type SellerTier = (typeof SellerTier)[keyof typeof SellerTier];
+
+export const SELLER_TIER_META: Record<SellerTier, StatusMeta> = {
+  [SellerTier.TOP_RATED]: { label: "Uy tín cao", tone: "warning" },
+  [SellerTier.TRUSTED]: { label: "Đáng tin cậy", tone: "info" },
+  [SellerTier.NEW]: { label: "Người bán mới", tone: "neutral" },
+};
+
+export const ReviewRole = {
+  BUYER_TO_SELLER: "BUYER_TO_SELLER",
+  SELLER_TO_BUYER: "SELLER_TO_BUYER",
+} as const;
+export type ReviewRole = (typeof ReviewRole)[keyof typeof ReviewRole];
+
+export const REVIEW_ROLE_LABEL: Record<ReviewRole, string> = {
+  [ReviewRole.BUYER_TO_SELLER]: "Người mua đánh giá người bán",
+  [ReviewRole.SELLER_TO_BUYER]: "Người bán đánh giá người mua",
 };
 
 export const StrikeReason = {

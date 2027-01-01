@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Select } from "@/components/ui/Select";
 import { Pagination } from "@/components/ui/Pagination";
@@ -11,53 +11,24 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { FilterIcon, SearchIcon, SpinnerIcon } from "@/components/icons";
+import {
+  SaveSearchButton,
+  SavedSearchDropdown,
+  useDismissSearchDropdown,
+} from "@/features/saved-search";
 import { isApiError } from "@/lib/api/types";
-import { dayjs, toBackendDateTimeString } from "@/lib/format";
 import { AuctionStatus } from "@/types/enums";
 import { useAuctions, useCategories } from "../hooks";
-import type { AuctionSortOption } from "../types";
+import {
+  AUCTION_LIST_PAGE_SIZE,
+  AUCTION_LIST_SORT_OPTIONS,
+  computeAuctionEndBefore,
+  normalizeAuctionEndingIn,
+  normalizeAuctionListSort,
+} from "../list-config";
 import { AuctionCard } from "./AuctionCard";
 import { FilterChips } from "./FilterChips";
-import { FilterPanel, type EndingInOption } from "./FilterPanel";
-
-const PAGE_SIZE = 12;
-
-const ALLOWED_SORTS: AuctionSortOption[] = [
-  "endTime,asc",
-  "createdAt,desc",
-  "currentPrice,asc",
-  "currentPrice,desc",
-];
-
-const SORT_OPTIONS: Array<{ value: AuctionSortOption; label: string }> = [
-  { value: "endTime,asc", label: "Sắp kết thúc" },
-  { value: "createdAt,desc", label: "Mới nhất" },
-  { value: "currentPrice,asc", label: "Giá tăng" },
-  { value: "currentPrice,desc", label: "Giá giảm" },
-];
-
-function normalizeSort(raw: string | null): AuctionSortOption {
-  if (raw && (ALLOWED_SORTS as string[]).includes(raw)) {
-    return raw as AuctionSortOption;
-  }
-  return "endTime,asc";
-}
-
-function normalizeEndingIn(raw: string | null): EndingInOption {
-  if (raw === "1h" || raw === "24h" || raw === "7d") {
-    return raw;
-  }
-  return "";
-}
-
-function computeEndBefore(endingIn: EndingInOption): string | undefined {
-  if (!endingIn) return undefined;
-  const now = dayjs();
-  if (endingIn === "1h") return toBackendDateTimeString(now.add(1, "hour"));
-  if (endingIn === "24h") return toBackendDateTimeString(now.add(24, "hour"));
-  if (endingIn === "7d") return toBackendDateTimeString(now.add(7, "day"));
-  return undefined;
-}
+import { FilterPanel } from "./FilterPanel";
 
 export function AuctionListClient() {
   const router = useRouter();
@@ -85,14 +56,20 @@ export function AuctionListClient() {
     maxPriceParam && !Number.isNaN(Number(maxPriceParam))
       ? Number(maxPriceParam)
       : undefined;
-  const endingIn = normalizeEndingIn(searchParams.get("endingIn"));
-  const sort = normalizeSort(searchParams.get("sort"));
+  const endingIn = normalizeAuctionEndingIn(searchParams.get("endingIn"));
+  const sort = normalizeAuctionListSort(searchParams.get("sort"));
   const pageParam = Number(searchParams.get("page") || "1");
   const page = Number.isNaN(pageParam) || pageParam < 1 ? 0 : pageParam - 1;
 
   const [keywordInput, setKeywordInput] = useState(keyword ?? "");
   const [syncedKeyword, setSyncedKeyword] = useState(keyword ?? "");
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+
+  useDismissSearchDropdown(searchFocused, searchBoxRef, () =>
+    setSearchFocused(false)
+  );
 
   if ((keyword ?? "") !== syncedKeyword) {
     setSyncedKeyword(keyword ?? "");
@@ -128,7 +105,7 @@ export function AuctionListClient() {
     return () => window.clearTimeout(timer);
   }, [keywordInput, keyword, updateParams]);
 
-  const endBefore = useMemo(() => computeEndBefore(endingIn), [endingIn]);
+  const endBefore = useMemo(() => computeAuctionEndBefore(endingIn), [endingIn]);
 
   const { data: categories = [] } = useCategories();
   const { data, isLoading, isFetching, isError, error, refetch } = useAuctions({
@@ -140,7 +117,7 @@ export function AuctionListClient() {
     endBefore,
     sort,
     page,
-    size: PAGE_SIZE,
+    size: AUCTION_LIST_PAGE_SIZE,
   });
 
   const activeFilterCount =
@@ -178,15 +155,20 @@ export function AuctionListClient() {
 
       {/* Thanh tìm kiếm + kết quả + sắp xếp + nút lọc mobile */}
       <div className="flex flex-col gap-3 rounded-xl border border-border-brand bg-surface p-4 md:flex-row md:items-center md:justify-between">
-        <div className="relative flex-1 md:max-w-sm">
+        <div ref={searchBoxRef} className="relative flex-1 md:max-w-sm">
           <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-placeholder" />
           <input
             type="search"
             value={keywordInput}
             onChange={(e) => setKeywordInput(e.target.value)}
+            onFocus={() => setSearchFocused(true)}
             placeholder="Tìm theo tên sản phẩm…"
             aria-label="Tìm theo tên sản phẩm"
             className="h-11 w-full rounded-md border border-border-brand bg-surface-subtle pl-10 pr-3 text-body-lg md:text-small text-text placeholder:text-text-placeholder transition-colors focus-visible:border-primary-600 focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+          />
+          <SavedSearchDropdown
+            open={searchFocused}
+            onClose={() => setSearchFocused(false)}
           />
         </div>
 
@@ -198,7 +180,17 @@ export function AuctionListClient() {
             )}
           </p>
 
-          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+            <SaveSearchButton
+              criteria={{
+                queryText: keyword,
+                categoryId,
+                categoryName: categories.find((c) => c.id === categoryId)?.name,
+                minPrice,
+                maxPrice,
+                sortBy: sort,
+              }}
+            />
             <Button
               type="button"
               variant="outline"
@@ -210,14 +202,14 @@ export function AuctionListClient() {
               {activeFilterCount > 0 ? `Lọc (${activeFilterCount})` : "Lọc"}
             </Button>
 
-            <div className="min-w-0 flex-1 sm:flex-none sm:w-52">
+            <div className="min-w-0 flex-1 sm:flex-none sm:w-56">
               <Select
                 aria-label="Sắp xếp"
                 value={sort}
                 onChange={(e) =>
                   updateParams({ sort: e.target.value, page: undefined })
                 }
-                options={SORT_OPTIONS}
+                options={AUCTION_LIST_SORT_OPTIONS}
               />
             </div>
           </div>
@@ -327,7 +319,7 @@ export function AuctionListClient() {
                   page={page}
                   totalPages={data.totalPages}
                   totalElements={data.totalElements}
-                  pageSize={PAGE_SIZE}
+                  pageSize={AUCTION_LIST_PAGE_SIZE}
                   onPageChange={(nextPage) =>
                     updateParams({
                       page: nextPage > 0 ? String(nextPage + 1) : undefined,

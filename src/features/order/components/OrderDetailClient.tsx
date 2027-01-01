@@ -29,6 +29,10 @@ import {
   TruckIcon,
 } from "@/components/icons";
 import { ReportModal } from "@/features/report/components";
+import {
+  BuyerReputationTrigger,
+  OrderReviewsCard,
+} from "@/features/review/components";
 import { useConfirmReceipt, useOrderDetail } from "../hooks";
 import { OrderBuyerPendingCard } from "./OrderBuyerPendingCard";
 import { OrderSellerPaidCard } from "./OrderSellerPaidCard";
@@ -384,20 +388,23 @@ export function OrderDetailClient({ orderId }: { orderId: number }) {
           )}
 
           {order.status === OrderStatus.COMPLETED && (
-            <Card className="p-5 flex items-start gap-3">
-              <CheckCircleIcon className="size-5 shrink-0 text-success-strong mt-0.5" />
-              <div className="space-y-2">
-                <h2 className="text-h4 text-text">Đơn hàng đã hoàn tất</h2>
-                <p className="text-small text-text-secondary">
-                  Hoàn tất lúc{" "}
-                  <strong className="text-text tabular">{formatDateTime(order.completedAt)}</strong>.
-                </p>
-                <div className="flex items-center gap-2 text-small text-text-secondary">
-                  <span>Trạng thái sản phẩm:</span>
-                  <StatusBadge statusType="product" value={order.productStatus} />
+            <>
+              <Card className="p-5 flex items-start gap-3">
+                <CheckCircleIcon className="size-5 shrink-0 text-success-strong mt-0.5" />
+                <div className="space-y-2">
+                  <h2 className="text-h4 text-text">Đơn hàng đã hoàn tất</h2>
+                  <p className="text-small text-text-secondary">
+                    Hoàn tất lúc{" "}
+                    <strong className="text-text tabular">{formatDateTime(order.completedAt)}</strong>.
+                  </p>
+                  <div className="flex items-center gap-2 text-small text-text-secondary">
+                    <span>Trạng thái sản phẩm:</span>
+                    <StatusBadge statusType="product" value={order.productStatus} />
+                  </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
+              <OrderReviewsCard orderId={order.id} isBuyer={isBuyer} />
+            </>
           )}
 
           {/* 4. Lịch sử thanh toán (chỉ BUYER) */}
@@ -415,10 +422,16 @@ export function OrderDetailClient({ orderId }: { orderId: number }) {
                   {isBuyer ? "Người mua" : "Người bán"}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2">
+              <div className="flex items-start justify-between gap-2">
                 <dt className="label">Người mua</dt>
-                <dd className="font-medium text-text text-right">
-                  {order.buyer.fullName}
+                <dd className="flex flex-col items-end gap-1 font-medium text-text text-right">
+                  <span>{order.buyer.fullName}</span>
+                  {!isBuyer && (
+                    <BuyerReputationTrigger
+                      buyerId={order.buyer.id}
+                      buyerName={order.buyer.fullName}
+                    />
+                  )}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">

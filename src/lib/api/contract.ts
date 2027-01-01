@@ -17,9 +17,11 @@ import {
   UserStatus,
 } from "@/types/enums";
 
-// --------------------------------------------------
-// 1. Enum Schemas
-// --------------------------------------------------
+import {
+  ENDPOINT_SCHEMA_RULES_4A,
+  SellerTierSchema,
+} from "./contract-4a";
+export * from "./contract-4a";
 export const UserRoleSchema = z.enum([UserRole.USER, UserRole.ADMIN]);
 export const UserStatusSchema = z.enum([UserStatus.ACTIVE, UserStatus.BANNED]);
 export const ProductConditionSchema = z.enum([
@@ -74,6 +76,9 @@ export const NotificationTypeSchema = z.enum([
   NotificationType.REPORT_RESOLVED,
   NotificationType.ACCOUNT_WARNING,
   NotificationType.ACCOUNT_BANNED,
+  NotificationType.WATCHLIST_STARTING_SOON,
+  NotificationType.NEW_REVIEW,
+  NotificationType.SAVED_SEARCH_MATCH,
 ]);
 export const ReportStatusSchema = z.enum([
   ReportStatus.PENDING,
@@ -219,6 +224,14 @@ export const AuctionSummarySchema = z.object({
   startTime: z.string(),
   endTime: z.string(),
   createdAt: z.string(),
+  shopSlug: z.string().nullable().optional(),
+  shopName: z.string().nullable().optional(),
+  sellerRatingAvg: z.number().optional(),
+  sellerRatingCount: z.number().optional(),
+  sellerWeightedScore: z.number().optional(),
+  sellerTier: SellerTierSchema.optional(),
+  watchCount: z.number().optional(),
+  isWatching: z.boolean().optional(),
 });
 export type AuctionSummary = z.infer<typeof AuctionSummarySchema>;
 
@@ -239,6 +252,7 @@ export const AuctionDetailSchema = AuctionSummarySchema.extend({
   orderId: z.number().nullable().optional(),
   extensionCount: z.number().optional(),
   originalEndTime: z.string().nullable().optional(),
+  relistedFromAuctionId: z.number().nullable().optional(),
 });
 export type AuctionDetail = z.infer<typeof AuctionDetailSchema>;
 
@@ -265,6 +279,7 @@ export type AutoBid = z.infer<typeof AutoBidSchema>;
 export const MyAuctionItemSchema = AuctionSummarySchema.extend({
   reservePrice: z.number().nullable(),
   orderId: z.number().nullable(),
+  relistedFromAuctionId: z.number().nullable().optional(),
 });
 export type MyAuctionItem = z.infer<typeof MyAuctionItemSchema>;
 
@@ -707,6 +722,11 @@ const ENDPOINT_SCHEMA_RULES: EndpointSchemaRule[] = [
   { method: "PUT", pattern: /^\/admin\/categories\/\d+$/, schema: AdminCategorySchema },
   { method: "DELETE", pattern: /^\/admin\/categories\/\d+$/, schema: z.null() },
   { method: "GET", pattern: /^\/admin\/statistics$/, schema: AdminStatisticsSchema },
+  // 4a Auctions / Shops / Watchlist
+  { method: "GET", pattern: /^\/shops\/[^/]+\/auctions$/, schema: createPageSchema(AuctionSummarySchema) },
+  { method: "GET", pattern: /^\/me\/watchlist$/, schema: createPageSchema(AuctionSummarySchema) },
+  { method: "POST", pattern: /^\/auctions\/\d+\/relist$/, schema: AuctionDetailSchema },
+  ...ENDPOINT_SCHEMA_RULES_4A,
 ];
 
 export function validateEndpointResponse(

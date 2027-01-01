@@ -1,12 +1,13 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { ToastProvider } from "@/components/ui/Toast";
 import { refreshSession } from "@/lib/api/client";
 import { clearSession, useSession } from "@/lib/auth/session";
 import { resetWsClient } from "@/lib/ws";
 import { useNotificationRealtime } from "@/features/notification/hooks";
+import { UnreadTabTitleSync } from "@/features/notification/components";
 
 const REFRESH_BEFORE_EXPIRY_MS = 60_000;
 
@@ -52,7 +53,11 @@ function AuthAndRealtimeBridge() {
   // Đăng ký /user/queue/notifications realtime cho USER đã đăng nhập
   useNotificationRealtime();
 
-  return null;
+  return (
+    <Suspense fallback={null}>
+      <UnreadTabTitleSync />
+    </Suspense>
+  );
 }
 
 export function Providers({ children }: { children: ReactNode }) {

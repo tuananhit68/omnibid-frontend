@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CheckCheck } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ApiError } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/session";
@@ -12,6 +13,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useDialogFocusTrap } from "@/components/ui/useDialogFocusTrap";
 import { BellIcon } from "@/components/icons";
 import {
+  useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useRecentNotifications,
   useUnreadNotificationCount,
@@ -51,6 +53,7 @@ export function NotificationBell({ className }: NotificationBellProps) {
   const { unreadCount } = useUnreadNotificationCount();
   const recentQuery = useRecentNotifications(open);
   const markReadMutation = useMarkNotificationRead();
+  const markAllMutation = useMarkAllNotificationsRead();
 
   useDialogFocusTrap(open, popoverRef, closePopover, { lockScroll: false });
 
@@ -114,20 +117,27 @@ export function NotificationBell({ className }: NotificationBellProps) {
           aria-label="Thông báo"
           className="fixed inset-x-3 top-16 z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 rounded-xl border border-border-brand bg-surface shadow-md overflow-hidden"
         >
-          <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
+            <div className="flex items-center gap-2 min-w-0">
               <h2 className="text-h4 text-text">Thông báo</h2>
               {unreadCount > 0 && (
-                <span className="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-caption font-semibold text-primary-700 tabular">
+                <span className="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-caption font-semibold text-primary-700 tabular whitespace-nowrap">
                   {unreadCount} chưa đọc
                 </span>
               )}
             </div>
-            {recentQuery.isFetching && !recentQuery.isLoading && (
-              <span className="text-caption text-text-tertiary">
-                Đang cập nhật…
-              </span>
-            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              loading={markAllMutation.isPending}
+              disabled={unreadCount === 0 || markAllMutation.isPending}
+              leftIcon={<CheckCheck className="size-4" aria-hidden="true" />}
+              onClick={() => markAllMutation.mutate()}
+              className="shrink-0 text-primary-600 hover:bg-primary-50"
+            >
+              Đánh dấu tất cả đã đọc
+            </Button>
           </div>
 
           <div className="max-h-96 overflow-y-auto divide-y divide-border-subtle">

@@ -24,7 +24,8 @@ export type AuctionSortOption =
   | "endTime,asc"
   | "createdAt,desc"
   | "currentPrice,asc"
-  | "currentPrice,desc";
+  | "currentPrice,desc"
+  | "sellerRating,desc";
 
 export interface AuctionListParams {
   keyword?: string;

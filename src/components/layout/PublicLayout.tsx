@@ -17,6 +17,10 @@ import {
   NotificationBell,
   NotificationUnreadBadge,
 } from "@/features/notification/components";
+import {
+  SavedSearchDropdown,
+  useDismissSearchDropdown,
+} from "@/features/saved-search";
 import { Logo } from "./Logo";
 import { SkipLink } from "./SkipLink";
 import { MockModeBanner } from "./MockModeBanner";
@@ -36,10 +40,7 @@ export interface PublicLayoutProps {
   hideFooter?: boolean;
 }
 
-const PUBLIC_NAV = [
-  { href: "/", label: "Trang chủ" },
-  { href: "/auctions", label: "Phiên đấu giá" },
-];
+const PUBLIC_NAV = [{ href: "/shops", label: "Cửa hàng" }];
 
 export function PublicHeader() {
   const pathname = usePathname();
@@ -48,9 +49,20 @@ export function PublicHeader() {
   const { logout } = useLogout();
 
   const [keyword, setKeyword] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [mobileSearchFocused, setMobileSearchFocused] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const desktopSearchRef = useRef<HTMLFormElement | null>(null);
+  const mobileSearchRef = useRef<HTMLFormElement | null>(null);
+
+  useDismissSearchDropdown(searchFocused, desktopSearchRef, () =>
+    setSearchFocused(false)
+  );
+  useDismissSearchDropdown(mobileSearchFocused, mobileSearchRef, () =>
+    setMobileSearchFocused(false)
+  );
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -78,6 +90,8 @@ export function PublicHeader() {
     const target = trimmed
       ? `/auctions?keyword=${encodeURIComponent(trimmed)}`
       : "/auctions";
+    setSearchFocused(false);
+    setMobileSearchFocused(false);
     router.push(target);
     setMobileNavOpen(false);
   };
@@ -123,6 +137,7 @@ export function PublicHeader() {
         {/* Ô tìm kiếm (ẩn trên trang chủ và /auctions vì đã có ô tìm kiếm chính) */}
         {pathname !== "/" && pathname !== "/auctions" && (
           <form
+            ref={desktopSearchRef}
             onSubmit={handleSearch}
             role="search"
             className="hidden sm:flex flex-1 max-w-sm items-center"
@@ -133,9 +148,14 @@ export function PublicHeader() {
                 type="search"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
                 placeholder="Tìm phiên…"
                 aria-label="Tìm phiên đấu giá"
                 className="h-10 w-full rounded-md border border-border-brand bg-surface-subtle pl-9 pr-3 text-body-lg md:text-small text-text placeholder:text-text-placeholder focus-visible:bg-surface focus-visible:border-primary-600 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+              />
+              <SavedSearchDropdown
+                open={searchFocused}
+                onClose={() => setSearchFocused(false)}
               />
             </div>
           </form>
@@ -326,15 +346,26 @@ export function PublicHeader() {
       {/* Menu di động */}
       {mobileNavOpen && (
         <div className="border-t border-border-brand bg-surface px-4 py-4 md:hidden space-y-4">
-          <form onSubmit={handleSearch} role="search" className="relative">
+          <form
+            ref={mobileSearchRef}
+            onSubmit={handleSearch}
+            role="search"
+            className="relative"
+          >
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-placeholder" />
             <input
               type="search"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
+              onFocus={() => setMobileSearchFocused(true)}
               placeholder="Tìm phiên đấu giá…"
               aria-label="Tìm phiên đấu giá"
               className="h-11 w-full rounded-md border border-border-brand bg-surface-subtle pl-9 pr-3 text-body-lg md:text-body text-text placeholder:text-text-placeholder"
+            />
+            <SavedSearchDropdown
+              open={mobileSearchFocused}
+              onClose={() => setMobileSearchFocused(false)}
+              onSelect={() => setMobileNavOpen(false)}
             />
           </form>
 

@@ -1,5 +1,5 @@
 /**
- * OmniBid v4 — ErrorCode (24 mã từ API_SPEC_v4 §5 + NETWORK_ERROR nội bộ)
+ * OmniBid v4 — ErrorCode (56 mã đồng bộ Backend + NETWORK_ERROR nội bộ)
  */
 
 export const ERROR_CODES = [
@@ -49,6 +49,16 @@ export const ERROR_CODES = [
   "CATEGORY_INVALID_PARENT",
   "CATEGORY_NOT_LEAF",
   "SYSTEM_CATEGORY_HIERARCHY_NOT_ALLOWED",
+  "SELF_WATCH_NOT_ALLOWED",
+  "SHOP_SLUG_ALREADY_EXISTS",
+  "REVIEW_ORDER_NOT_COMPLETED",
+  "REVIEW_ALREADY_EXISTS",
+  "REVIEW_EDIT_LIMIT_EXCEEDED",
+  "REVIEW_EDIT_WINDOW_EXPIRED",
+  "REVIEW_HIDDEN_NOT_EDITABLE",
+  "AUCTION_NOT_WATCHABLE",
+  "AUCTION_NOT_RELISTABLE",
+  "SAVED_SEARCH_LIMIT_EXCEEDED",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -109,6 +119,23 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CATEGORY_NOT_LEAF: "Vui lòng chọn danh mục con cụ thể hoặc danh mục Khác",
   SYSTEM_CATEGORY_HIERARCHY_NOT_ALLOWED:
     "Không thể gắn danh mục cha hoặc danh mục con cho danh mục hệ thống Khác",
+  SELF_WATCH_NOT_ALLOWED:
+    "Bạn không thể tự theo dõi phiên đấu giá của chính mình.",
+  SHOP_SLUG_ALREADY_EXISTS:
+    "Đường dẫn (slug) cửa hàng này đã được sử dụng.",
+  REVIEW_ORDER_NOT_COMPLETED:
+    "Chỉ có thể đánh giá sau khi đơn hàng đã hoàn tất.",
+  REVIEW_ALREADY_EXISTS: "Bạn đã gửi đánh giá cho đơn hàng này rồi.",
+  REVIEW_EDIT_LIMIT_EXCEEDED:
+    "Đánh giá chỉ được phép chỉnh sửa tối đa 1 lần.",
+  REVIEW_EDIT_WINDOW_EXPIRED: "Đã quá thời hạn chỉnh sửa đánh giá.",
+  REVIEW_HIDDEN_NOT_EDITABLE: "Không thể chỉnh sửa đánh giá đã bị ẩn.",
+  AUCTION_NOT_WATCHABLE:
+    "Chỉ có thể theo dõi phiên đấu giá đang diễn ra hoặc sắp diễn ra.",
+  AUCTION_NOT_RELISTABLE:
+    "Không thể đăng lại phiên đấu giá này ở trạng thái hiện tại.",
+  SAVED_SEARCH_LIMIT_EXCEEDED:
+    "Bạn đã đạt giới hạn tối đa số bộ lọc tìm kiếm đã lưu.",
 };
 
 export function isErrorCode(value: unknown): value is ErrorCode {
