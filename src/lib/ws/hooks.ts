@@ -5,6 +5,7 @@ import { getAuctionChannel } from "./index";
 import type {
   AuctionEventHandler,
   NotificationEventHandler,
+  OrderChatEventHandler,
   WsConnectionStatus,
 } from "./types";
 
@@ -113,4 +114,45 @@ export function useNotificationChannel(
       unsub();
     };
   }, [enabled]);
+}
+
+export interface UseOrderChatChannelOptions {
+  enabled?: boolean;
+  onReconnect?: () => void;
+}
+
+/**
+ * Subscribe vào kênh chat đơn hàng /topic/orders/{orderId}/chat dùng chung client STOMP sẵn có.
+ */
+export function useOrderChatChannel(
+  orderId: number | null | undefined,
+  onEvent: OrderChatEventHandler,
+  options: UseOrderChatChannelOptions = {}
+): void {
+  const { enabled = true, onReconnect } = options;
+  const onEventRef = useRef(onEvent);
+  const onReconnectRef = useRef(onReconnect);
+
+  useEffect(() => {
+    onEventRef.current = onEvent;
+  }, [onEvent]);
+
+  useEffect(() => {
+    onReconnectRef.current = onReconnect;
+  }, [onReconnect]);
+
+  useEffect(() => {
+    if (!enabled || !orderId) return;
+
+    const channel = getAuctionChannel();
+    const unsub = channel.subscribeOrderChat(
+      orderId,
+      (event) => onEventRef.current(event),
+      () => onReconnectRef.current?.()
+    );
+
+    return () => {
+      unsub();
+    };
+  }, [orderId, enabled]);
 }

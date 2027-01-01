@@ -21,7 +21,9 @@ import {
   ENDPOINT_SCHEMA_RULES_4A,
   SellerTierSchema,
 } from "./contract-4a";
+import { ENDPOINT_SCHEMA_RULES_ORDER_CHAT } from "./contract-order-chat";
 export * from "./contract-4a";
+export * from "./contract-order-chat";
 export const UserRoleSchema = z.enum([UserRole.USER, UserRole.ADMIN]);
 export const UserStatusSchema = z.enum([UserStatus.ACTIVE, UserStatus.BANNED]);
 export const ProductConditionSchema = z.enum([
@@ -79,6 +81,7 @@ export const NotificationTypeSchema = z.enum([
   NotificationType.WATCHLIST_STARTING_SOON,
   NotificationType.NEW_REVIEW,
   NotificationType.SAVED_SEARCH_MATCH,
+  NotificationType.ORDER_CHAT_MESSAGE,
 ]);
 export const ReportStatusSchema = z.enum([
   ReportStatus.PENDING,
@@ -727,6 +730,7 @@ const ENDPOINT_SCHEMA_RULES: EndpointSchemaRule[] = [
   { method: "GET", pattern: /^\/me\/watchlist$/, schema: createPageSchema(AuctionSummarySchema) },
   { method: "POST", pattern: /^\/auctions\/\d+\/relist$/, schema: AuctionDetailSchema },
   ...ENDPOINT_SCHEMA_RULES_4A,
+  ...ENDPOINT_SCHEMA_RULES_ORDER_CHAT,
 ];
 
 export function validateEndpointResponse(

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
 import { ApiError } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/session";
 import {
@@ -29,6 +30,8 @@ import {
   TruckIcon,
 } from "@/components/icons";
 import { ReportModal } from "@/features/report/components";
+import { useChatDock } from "@/features/order-chat/ChatDockContext";
+import { isOrderStatusClosedForChat } from "@/features/order-chat/utils";
 import {
   BuyerReputationTrigger,
   OrderReviewsCard,
@@ -41,6 +44,7 @@ import { PaymentHistorySection } from "./PaymentHistorySection";
 export function OrderDetailClient({ orderId }: { orderId: number }) {
   const toast = useToast();
   const { user } = useSession();
+  const { openChat } = useChatDock();
   const nowMs = useSharedNowMs();
 
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -159,6 +163,7 @@ export function OrderDetailClient({ orderId }: { orderId: number }) {
   const isBuyer = order.viewerRole === "BUYER";
   const counterparty = isBuyer ? order.seller : order.buyer;
   const counterpartyLabel = isBuyer ? "Người bán" : "Người mua";
+  const isChatClosed = isOrderStatusClosedForChat(order.status);
 
   const confirmCountdown =
     order.status === OrderStatus.SHIPPING && order.confirmDeadline && nowMs > 0
@@ -457,6 +462,22 @@ export function OrderDetailClient({ orderId }: { orderId: number }) {
                 </div>
               )}
             </dl>
+            <div className="border-t border-border-subtle pt-3">
+              <Button
+                type="button"
+                variant={isChatClosed ? "outline" : "secondary"}
+                size="md"
+                className="w-full"
+                leftIcon={
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                }
+                onClick={() => openChat(order.id)}
+              >
+                {isChatClosed
+                  ? "Xem lại tin nhắn"
+                  : `Nhắn tin với ${counterpartyLabel}`}
+              </Button>
+            </div>
           </Card>
 
           <Card className="p-5 space-y-3">

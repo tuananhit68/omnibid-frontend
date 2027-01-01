@@ -16,6 +16,7 @@ import { OrderProgress } from "@/components/ui/OrderProgress";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { BuyerReputationTrigger } from "@/features/review/components";
+import { OrderChatPanel } from "@/features/order-chat/components";
 import {
   CancelOrderDialog,
   type CancelOrderTarget,
@@ -296,6 +297,15 @@ export function AdminOrderDetailClient({ orderId }: { orderId: number }) {
           </div>
         </Card>
       </div>
+
+      {/* Chat đơn hàng (chỉ đọc cho quản trị viên) */}
+      <OrderChatPanel
+        orderId={order.id}
+        orderStatus={order.status}
+        mode="admin"
+        buyerName={order.buyer.fullName}
+        sellerName={order.seller.fullName}
+      />
 
       {/* Lịch sử thanh toán */}
       <Card className="p-0 overflow-hidden">

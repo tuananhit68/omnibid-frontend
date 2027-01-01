@@ -1,11 +1,16 @@
 "use client";
 
-import type { AuctionEvent, Notification } from "@/lib/api/contract";
+import type {
+  AuctionEvent,
+  Notification,
+  OrderChatEvent,
+} from "@/lib/api/contract";
 import { getStoredSession } from "@/lib/auth/session";
 import type {
   AuctionChannel,
   AuctionEventHandler,
   NotificationEventHandler,
+  OrderChatEventHandler,
   WsConnectionStatus,
   WsStatusListener,
 } from "@/lib/ws/types";
@@ -13,6 +18,7 @@ import type {
 class MockAuctionChannel implements AuctionChannel {
   private subscribers = new Map<number, Set<AuctionEventHandler>>();
   private notificationSubscribers = new Set<NotificationEventHandler>();
+  private orderChatSubscribers = new Map<number, Set<OrderChatEventHandler>>();
   private statusListeners = new Set<WsStatusListener>();
   private status: WsConnectionStatus = "connected";
 
@@ -43,6 +49,29 @@ class MockAuctionChannel implements AuctionChannel {
 
     return () => {
       this.notificationSubscribers.delete(onNotification);
+    };
+  }
+
+  subscribeOrderChat(
+    orderId: number,
+    onEvent: OrderChatEventHandler
+  ): () => void {
+    let set = this.orderChatSubscribers.get(orderId);
+    if (!set) {
+      set = new Set();
+      this.orderChatSubscribers.set(orderId, set);
+    }
+    set.add(onEvent);
+    this.status = "connected";
+    this.statusListeners.forEach((fn) => fn(this.status));
+
+    return () => {
+      const current = this.orderChatSubscribers.get(orderId);
+      if (!current) return;
+      current.delete(onEvent);
+      if (current.size === 0) {
+        this.orderChatSubscribers.delete(orderId);
+      }
     };
   }
 
@@ -86,6 +115,18 @@ class MockAuctionChannel implements AuctionChannel {
       }
     });
   }
+
+  publishOrderChat(event: OrderChatEvent): void {
+    const handlers = this.orderChatSubscribers.get(event.orderId);
+    if (!handlers) return;
+    handlers.forEach((fn) => {
+      try {
+        fn(event);
+      } catch {
+        // ignore listener error
+      }
+    });
+  }
 }
 
 let mockChannelSingleton: MockAuctionChannel | null = null;
@@ -112,4 +153,11 @@ export function publishNotificationEvent(
     mockChannelSingleton = new MockAuctionChannel();
   }
   mockChannelSingleton.publishNotification(userId, notification);
+}
+
+export function publishOrderChatEvent(event: OrderChatEvent): void {
+  if (!mockChannelSingleton) {
+    mockChannelSingleton = new MockAuctionChannel();
+  }
+  mockChannelSingleton.publishOrderChat(event);
 }

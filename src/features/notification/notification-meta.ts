@@ -31,6 +31,10 @@ export const NOTIFICATION_TYPE_OPTIONS: Array<{
     label: NOTIFICATION_TYPE_META[NotificationType.ORDER_UPDATE].label,
   },
   {
+    value: NotificationType.ORDER_CHAT_MESSAGE,
+    label: NOTIFICATION_TYPE_META[NotificationType.ORDER_CHAT_MESSAGE].label,
+  },
+  {
     value: NotificationType.NEW_REVIEW,
     label: NOTIFICATION_TYPE_META[NotificationType.NEW_REVIEW].label,
   },
@@ -66,6 +70,13 @@ export function getNotificationTargetHref(
     notification.refType === "STRIKE"
   ) {
     return "/me/profile";
+  }
+
+  if (notification.type === NotificationType.ORDER_CHAT_MESSAGE) {
+    if (notification.refId) {
+      return `/orders/${notification.refId}`;
+    }
+    return "/me/orders";
   }
 
   if (notification.type === NotificationType.NEW_REVIEW) {

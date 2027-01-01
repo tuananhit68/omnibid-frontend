@@ -168,6 +168,7 @@ export const NotificationType = {
   WATCHLIST_STARTING_SOON: "WATCHLIST_STARTING_SOON",
   NEW_REVIEW: "NEW_REVIEW",
   SAVED_SEARCH_MATCH: "SAVED_SEARCH_MATCH",
+  ORDER_CHAT_MESSAGE: "ORDER_CHAT_MESSAGE",
 } as const;
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 
@@ -183,6 +184,7 @@ export const NOTIFICATION_TYPE_META: Record<NotificationType, StatusMeta> = {
   [NotificationType.WATCHLIST_STARTING_SOON]: { label: "Phiên theo dõi sắp mở", tone: "info" },
   [NotificationType.NEW_REVIEW]: { label: "Đánh giá mới", tone: "success" },
   [NotificationType.SAVED_SEARCH_MATCH]: { label: "Tìm kiếm phù hợp", tone: "info" },
+  [NotificationType.ORDER_CHAT_MESSAGE]: { label: "Tin nhắn mới", tone: "info" },
 };
 
 // --------------------------------------------------

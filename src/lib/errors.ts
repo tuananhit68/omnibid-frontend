@@ -1,5 +1,5 @@
 /**
- * OmniBid v4 — ErrorCode (56 mã đồng bộ Backend + NETWORK_ERROR nội bộ)
+ * OmniBid v4 — ErrorCode (58 mã đồng bộ Backend + Đợt 4b Order Chat + NETWORK_ERROR nội bộ)
  */
 
 export const ERROR_CODES = [
@@ -59,6 +59,8 @@ export const ERROR_CODES = [
   "AUCTION_NOT_WATCHABLE",
   "AUCTION_NOT_RELISTABLE",
   "SAVED_SEARCH_LIMIT_EXCEEDED",
+  "ORDER_CHAT_CLOSED",
+  "ORDER_CHAT_ADMIN_READ_ONLY",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -136,6 +138,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
     "Không thể đăng lại phiên đấu giá này ở trạng thái hiện tại.",
   SAVED_SEARCH_LIMIT_EXCEEDED:
     "Bạn đã đạt giới hạn tối đa số bộ lọc tìm kiếm đã lưu.",
+  ORDER_CHAT_CLOSED: "Phòng chat đã đóng, không thể gửi tin nhắn mới.",
+  ORDER_CHAT_ADMIN_READ_ONLY:
+    "Quản trị viên chỉ có quyền xem lịch sử tin nhắn đơn hàng.",
 };
 
 export function isErrorCode(value: unknown): value is ErrorCode {

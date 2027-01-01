@@ -17,6 +17,7 @@ import {
   NotificationBell,
   NotificationUnreadBadge,
 } from "@/features/notification/components";
+import { ChatHeaderButton } from "@/features/order-chat/components";
 import {
   SavedSearchDropdown,
   useDismissSearchDropdown,
@@ -234,6 +235,7 @@ export function PublicHeader() {
             </div>
           ) : (
             <div className="hidden sm:flex items-center gap-2">
+              <ChatHeaderButton />
               <NotificationBell />
               <div className="relative" ref={menuRef}>
                 <button
@@ -321,9 +323,12 @@ export function PublicHeader() {
             </div>
           )}
 
-          {/* Chuông thông báo di động (chỉ USER) */}
+          {/* Icon Chat + Chuông thông báo di động (chỉ USER) */}
           {ready && isAuthenticated && !isAdmin && (
-            <NotificationBell className="sm:hidden" />
+            <>
+              <ChatHeaderButton className="sm:hidden" />
+              <NotificationBell className="sm:hidden" />
+            </>
           )}
 
           {/* Nút menu di động */}

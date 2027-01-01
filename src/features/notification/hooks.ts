@@ -20,6 +20,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { shouldSuppressOutbidToast } from "@/lib/auction-notice";
 import { NotificationType } from "@/types/enums";
 import { useNotificationChannel } from "@/lib/ws";
+import { chatConversationKeys } from "@/features/order-chat/conversations-hooks";
 import { useToast } from "@/components/ui/Toast";
 import {
   getNotifications,
@@ -310,6 +311,12 @@ export function useNotificationRealtime(): void {
       // 3. Invalidate để đồng bộ chính xác với DB (kể cả phân trang & bộ lọc)
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
 
+      if (incoming.type === NotificationType.ORDER_CHAT_MESSAGE) {
+        void queryClient.invalidateQueries({
+          queryKey: chatConversationKeys.all,
+        });
+      }
+
       if (
         incoming.type === NotificationType.OUTBID &&
         incoming.refType === "AUCTION" &&
@@ -326,6 +333,7 @@ export function useNotificationRealtime(): void {
   const handleReconnect = useCallback(() => {
     // Sau khi mất kết nối / offline quay lại, đồng bộ bản ghi DB mới nhất
     void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    void queryClient.invalidateQueries({ queryKey: chatConversationKeys.all });
   }, [queryClient]);
 
   useNotificationChannel(handleNotification, {

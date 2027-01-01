@@ -8,6 +8,7 @@ import { clearSession, useSession } from "@/lib/auth/session";
 import { resetWsClient } from "@/lib/ws";
 import { useNotificationRealtime } from "@/features/notification/hooks";
 import { UnreadTabTitleSync } from "@/features/notification/components";
+import { ChatDock, ChatDockProvider } from "@/features/order-chat";
 
 const REFRESH_BEFORE_EXPIRY_MS = 60_000;
 
@@ -56,6 +57,7 @@ function AuthAndRealtimeBridge() {
   return (
     <Suspense fallback={null}>
       <UnreadTabTitleSync />
+      <ChatDock />
     </Suspense>
   );
 }
@@ -77,8 +79,10 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <AuthAndRealtimeBridge />
-        {children}
+        <ChatDockProvider>
+          <AuthAndRealtimeBridge />
+          {children}
+        </ChatDockProvider>
       </ToastProvider>
     </QueryClientProvider>
   );

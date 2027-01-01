@@ -57,6 +57,8 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   AUCTION_NOT_WATCHABLE: 409,
   AUCTION_NOT_RELISTABLE: 409,
   SAVED_SEARCH_LIMIT_EXCEEDED: 409,
+  ORDER_CHAT_CLOSED: 409,
+  ORDER_CHAT_ADMIN_READ_ONLY: 403,
 };
 
 export class MockHttpError extends Error {

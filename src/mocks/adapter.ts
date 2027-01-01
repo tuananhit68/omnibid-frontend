@@ -3,6 +3,7 @@ import { mockNowMs } from "./db";
 import { MockHttpError, mockError } from "./errors";
 import { ensureMockSchedulerStarted, tickMockScheduler } from "./scheduler";
 import { routeMockRequest4a } from "./routes-4a";
+import { routeMockRequest4b } from "./routes-4b";
 import {
   handleForgotPassword,
   handleGoogleLogin,
@@ -177,6 +178,17 @@ async function routeMockRequest(
   );
   if (matched4a) {
     return matched4a;
+  }
+
+  const matched4b = routeMockRequest4b(
+    method,
+    path,
+    params,
+    authHeader,
+    config.data
+  );
+  if (matched4b) {
+    return matched4b;
   }
 
   // 2.1 Auth & Users
