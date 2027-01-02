@@ -15,7 +15,10 @@ import {
   isOrderStatusClosedForChat,
   resolveOrderChatViewState,
 } from "../utils";
-import { OrderChatComposer } from "./OrderChatComposer";
+import {
+  OrderChatComposer,
+  type ChatComposerSendPayload,
+} from "./OrderChatComposer";
 import { OrderChatMessageList } from "./OrderChatMessageList";
 
 export function OrderChatPanel({
@@ -96,10 +99,12 @@ export function OrderChatPanel({
   const counterpartyRoleLabel =
     viewerRole === "BUYER" ? "Người bán" : "Người mua";
 
-  const handleSend = async (content: string): Promise<boolean> => {
+  const handleSend = async (
+    payload: ChatComposerSendPayload
+  ): Promise<boolean> => {
     setSendError(null);
     try {
-      await sendMutation.mutateAsync(content);
+      await sendMutation.mutateAsync(payload);
       setForceScrollSeq((n) => n + 1);
       return true;
     } catch (err) {
@@ -193,6 +198,7 @@ export function OrderChatPanel({
       {/* Ô nhập liệu — chỉ hiển thị khi phòng đang mở và là người mua/bán */}
       {viewState === "open_participant" && (
         <OrderChatComposer
+          attachmentTarget={{ scope: "ORDER", targetId: orderId }}
           sending={sendMutation.isPending}
           errorMessage={sendError}
           onSend={handleSend}

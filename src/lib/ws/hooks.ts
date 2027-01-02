@@ -6,6 +6,7 @@ import type {
   AuctionEventHandler,
   NotificationEventHandler,
   OrderChatEventHandler,
+  SupportChatEventHandler,
   WsConnectionStatus,
 } from "./types";
 
@@ -155,4 +156,79 @@ export function useOrderChatChannel(
       unsub();
     };
   }, [orderId, enabled]);
+}
+
+export interface UseSupportChatChannelOptions {
+  enabled?: boolean;
+  onReconnect?: () => void;
+}
+
+/**
+ * Subscribe kênh chat hỗ trợ `/topic/support/users/{userId}` dùng chung STOMP client.
+ */
+export function useSupportChatChannel(
+  userId: number | null | undefined,
+  onEvent: SupportChatEventHandler,
+  options: UseSupportChatChannelOptions = {}
+): void {
+  const { enabled = true, onReconnect } = options;
+  const onEventRef = useRef(onEvent);
+  const onReconnectRef = useRef(onReconnect);
+
+  useEffect(() => {
+    onEventRef.current = onEvent;
+  }, [onEvent]);
+
+  useEffect(() => {
+    onReconnectRef.current = onReconnect;
+  }, [onReconnect]);
+
+  useEffect(() => {
+    if (!enabled || !userId) return;
+
+    const channel = getAuctionChannel();
+    const unsub = channel.subscribeSupportChat(
+      userId,
+      (event) => onEventRef.current(event),
+      () => onReconnectRef.current?.()
+    );
+
+    return () => {
+      unsub();
+    };
+  }, [userId, enabled]);
+}
+
+/**
+ * Subscribe kênh inbox hỗ trợ Admin `/topic/admin/support-inbox` dùng chung STOMP client.
+ */
+export function useAdminSupportInboxChannel(
+  onEvent: SupportChatEventHandler,
+  options: UseSupportChatChannelOptions = {}
+): void {
+  const { enabled = true, onReconnect } = options;
+  const onEventRef = useRef(onEvent);
+  const onReconnectRef = useRef(onReconnect);
+
+  useEffect(() => {
+    onEventRef.current = onEvent;
+  }, [onEvent]);
+
+  useEffect(() => {
+    onReconnectRef.current = onReconnect;
+  }, [onReconnect]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const channel = getAuctionChannel();
+    const unsub = channel.subscribeAdminSupportInbox(
+      (event) => onEventRef.current(event),
+      () => onReconnectRef.current?.()
+    );
+
+    return () => {
+      unsub();
+    };
+  }, [enabled]);
 }

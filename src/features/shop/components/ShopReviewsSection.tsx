@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquare, Star } from "lucide-react";
+import { Flag, MessageSquare, Star } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { ReportModal, type ReportReviewTarget } from "@/features/report/components";
 import { isApiError } from "@/lib/api/types";
+import { useSession } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
 import { useShopReviews } from "../hooks";
 
@@ -43,7 +45,11 @@ function StarRow({ rating }: { rating: number }) {
 }
 
 export function ShopReviewsSection({ slugOrId }: ShopReviewsSectionProps) {
+  const { user, isAuthenticated, isAdmin } = useSession();
   const [page, setPage] = useState(0);
+  const [reportTarget, setReportTarget] = useState<ReportReviewTarget | null>(
+    null
+  );
 
   const { data, isLoading, isError, error, refetch } = useShopReviews(
     slugOrId,
@@ -176,6 +182,27 @@ export function ShopReviewsSection({ slugOrId }: ShopReviewsSectionProps) {
                         {formatDateTime(review.createdAt)}
                       </time>
                       {review.editedAt && <span>· Đã chỉnh sửa</span>}
+                      {isAuthenticated &&
+                        !isAdmin &&
+                        user?.id !== review.reviewerId && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReportTarget({
+                                id: review.id,
+                                rating: review.rating,
+                                reviewerName: review.reviewerName,
+                                comment: review.comment,
+                              })
+                            }
+                            aria-label="Báo cáo đánh giá này"
+                            title="Báo cáo đánh giá"
+                            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-caption text-text-tertiary hover:bg-danger-bg hover:text-danger transition-colors focus-visible:outline-2 focus-visible:outline-focus"
+                          >
+                            <Flag className="size-3" aria-hidden="true" />
+                            <span>Báo cáo</span>
+                          </button>
+                        )}
                     </div>
                   </div>
 
@@ -204,6 +231,12 @@ export function ShopReviewsSection({ slugOrId }: ShopReviewsSectionProps) {
           )}
         </>
       )}
+
+      <ReportModal
+        open={reportTarget !== null}
+        onClose={() => setReportTarget(null)}
+        reviewTarget={reportTarget ?? undefined}
+      />
     </div>
   );
 }

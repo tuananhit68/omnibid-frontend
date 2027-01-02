@@ -6,5 +6,7 @@ export interface CreateReportRequest {
   reportedProductId?: number;
   reportedUserId?: number;
   reportedOrderId?: number;
+  reportedShopId?: number;
+  reportedReviewId?: number;
   reason: string;
 }

@@ -33,10 +33,15 @@ export function resolveAdminReport({
   reportId,
   decision,
   note,
+  action,
 }: ResolveReportPayload): Promise<AdminReportDetail> {
   return apiRequest<AdminReportDetail>({
     url: `/admin/reports/${reportId}/resolve`,
     method: "POST",
-    data: { decision, note },
+    data: {
+      decision,
+      note,
+      action: decision === "RESOLVED" ? (action ?? "NONE") : "NONE",
+    },
   });
 }

@@ -1,5 +1,5 @@
 /**
- * OmniBid v4 — ErrorCode (58 mã đồng bộ Backend + Đợt 4b Order Chat + NETWORK_ERROR nội bộ)
+ * OmniBid v4 — ErrorCode (65 mã đồng bộ Backend V16 + NETWORK_ERROR nội bộ)
  */
 
 export const ERROR_CODES = [
@@ -61,6 +61,13 @@ export const ERROR_CODES = [
   "SAVED_SEARCH_LIMIT_EXCEEDED",
   "ORDER_CHAT_CLOSED",
   "ORDER_CHAT_ADMIN_READ_ONLY",
+  "SHOP_ALREADY_INACTIVE",
+  "SHOP_ALREADY_ACTIVE",
+  "REVIEW_ALREADY_HIDDEN",
+  "REVIEW_NOT_HIDDEN",
+  "CHAT_ATTACHMENT_TOO_LARGE",
+  "CHAT_ATTACHMENT_UNSUPPORTED_TYPE",
+  "CHAT_ATTACHMENT_INVALID_STATE",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -141,6 +148,15 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ORDER_CHAT_CLOSED: "Phòng chat đã đóng, không thể gửi tin nhắn mới.",
   ORDER_CHAT_ADMIN_READ_ONLY:
     "Quản trị viên chỉ có quyền xem lịch sử tin nhắn đơn hàng.",
+  SHOP_ALREADY_INACTIVE: "Cửa hàng này đã bị tạm khóa trước đó.",
+  SHOP_ALREADY_ACTIVE: "Cửa hàng này hiện đang hoạt động.",
+  REVIEW_ALREADY_HIDDEN: "Đánh giá này đã bị ẩn trước đó.",
+  REVIEW_NOT_HIDDEN: "Đánh giá này hiện không ở trạng thái ẩn.",
+  CHAT_ATTACHMENT_TOO_LARGE: "Kích thước ảnh vượt quá giới hạn cho phép (10 MB).",
+  CHAT_ATTACHMENT_UNSUPPORTED_TYPE:
+    "Chỉ hỗ trợ tệp ảnh hợp lệ (JPG, PNG, WEBP, GIF).",
+  CHAT_ATTACHMENT_INVALID_STATE:
+    "Tệp ảnh đính kèm không tồn tại hoặc không hợp lệ cho cuộc trò chuyện này.",
 };
 
 export function isErrorCode(value: unknown): value is ErrorCode {

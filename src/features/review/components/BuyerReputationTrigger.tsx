@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquare, Star } from "lucide-react";
+import { Flag, MessageSquare, Star } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { ReportModal, type ReportReviewTarget } from "@/features/report/components";
 import { ApiError } from "@/lib/api/types";
+import { useSession } from "@/lib/auth/session";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import { ReviewRole } from "@/types/enums";
@@ -25,8 +27,12 @@ export function BuyerReputationTrigger({
   buyerId,
   buyerName,
 }: BuyerReputationTriggerProps) {
+  const { user, isAuthenticated, isAdmin } = useSession();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
+  const [reportTarget, setReportTarget] = useState<ReportReviewTarget | null>(
+    null
+  );
 
   const { data, isLoading, isError, error, refetch } = usePublicUserReviews(
     buyerId,
@@ -163,12 +169,34 @@ export function BuyerReputationTrigger({
                             <span>{rev.rating}/5</span>
                           </span>
                         </div>
-                        <time
-                          dateTime={rev.createdAt}
-                          className="text-caption text-text-tertiary tabular"
-                        >
-                          {formatDateTime(rev.createdAt)}
-                        </time>
+                        <div className="flex items-center gap-2">
+                          <time
+                            dateTime={rev.createdAt}
+                            className="text-caption text-text-tertiary tabular"
+                          >
+                            {formatDateTime(rev.createdAt)}
+                          </time>
+                          {isAuthenticated &&
+                            !isAdmin &&
+                            user?.id !== rev.reviewerId && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setReportTarget({
+                                    id: rev.id,
+                                    rating: rev.rating,
+                                    reviewerName: rev.reviewerName,
+                                    comment: rev.comment,
+                                  })
+                                }
+                                aria-label="Báo cáo đánh giá này"
+                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-caption text-text-tertiary hover:bg-danger-bg hover:text-danger transition-colors focus-visible:outline-2 focus-visible:outline-focus"
+                              >
+                                <Flag className="size-3" aria-hidden="true" />
+                                <span>Báo cáo</span>
+                              </button>
+                            )}
+                        </div>
                       </div>
                       {rev.comment && (
                         <p className="text-small text-text-secondary whitespace-pre-line">
@@ -193,6 +221,12 @@ export function BuyerReputationTrigger({
           </div>
         )}
       </Modal>
+
+      <ReportModal
+        open={reportTarget !== null}
+        onClose={() => setReportTarget(null)}
+        reviewTarget={reportTarget ?? undefined}
+      />
     </>
   );
 }

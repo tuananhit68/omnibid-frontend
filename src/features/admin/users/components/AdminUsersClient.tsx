@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Info, MoreVertical } from "lucide-react";
 import type { AdminUser } from "@/lib/api/contract";
 import { isApiError } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/session";
@@ -17,14 +18,21 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useToast } from "@/components/ui/Toast";
 import { SearchIcon } from "@/components/icons";
+import { useChatDock } from "@/features/order-chat/ChatDockContext";
 import {
   BanUserDialog,
   UnbanUserDialog,
   type BanUserTarget,
 } from "../../shared/AdminActionDialogs";
+import { CsvExportButton } from "../../shared/CsvExportButton";
 import { useDebouncedValue } from "../../shared/useDebouncedValue";
 import { useAdminUsers } from "../hooks";
+import {
+  AdminUserContextMenu,
+  type AdminUserContextMenuState,
+} from "./AdminUserContextMenu";
 
 const PAGE_SIZE = 20;
 
@@ -45,6 +53,8 @@ export function AdminUsersClient() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { user: currentUser } = useSession();
+  const toast = useToast();
+  const { openSupport } = useChatDock();
 
   const urlKeyword = searchParams.get("keyword") ?? "";
   const urlStatus = (searchParams.get("status") ?? "") as UserStatus | "";
@@ -56,6 +66,52 @@ export function AdminUsersClient() {
 
   const [banTarget, setBanTarget] = useState<BanUserTarget | null>(null);
   const [unbanTarget, setUnbanTarget] = useState<BanUserTarget | null>(null);
+  const [contextMenu, setContextMenu] =
+    useState<AdminUserContextMenuState | null>(null);
+
+  const handleRowContextMenu = useCallback(
+    (row: AdminUser, e: MouseEvent<HTMLTableRowElement>) => {
+      e.preventDefault();
+      setContextMenu({ user: row, x: e.clientX, y: e.clientY });
+    },
+    []
+  );
+
+  const handleRowKeyDown = useCallback(
+    (row: AdminUser, e: KeyboardEvent<HTMLTableRowElement>) => {
+      if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+        e.preventDefault();
+        const rect = e.currentTarget.getBoundingClientRect();
+        setContextMenu({
+          user: row,
+          x: rect.left + Math.min(200, rect.width / 2),
+          y: rect.top + rect.height / 2,
+        });
+      }
+    },
+    []
+  );
+
+  const handleOpenRowMenuFromButton = useCallback(
+    (row: AdminUser, e: MouseEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = e.currentTarget.getBoundingClientRect();
+      setContextMenu({ user: row, x: rect.right, y: rect.bottom + 4 });
+    },
+    []
+  );
+
+  const handleCopyEmail = useCallback(
+    (target: AdminUser) => {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        void navigator.clipboard.writeText(target.email).then(() => {
+          toast.success(`Đã sao chép email ${target.email}.`);
+        });
+      }
+    },
+    [toast]
+  );
 
   const updateUrl = (updates: Record<string, string | number | undefined>) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -107,15 +163,26 @@ export function AdminUsersClient() {
         key: "fullName",
         header: "Họ tên",
         render: (row) => (
-          <Link
-            href={`/admin/users/${row.id}`}
-            className="flex items-center gap-2.5 min-w-0 group"
-          >
-            <Avatar src={row.avatarUrl} name={row.fullName} size="sm" />
-            <span className="truncate font-medium text-text group-hover:text-primary-600 group-hover:underline">
-              {row.fullName}
-            </span>
-          </Link>
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <Link
+              href={`/admin/users/${row.id}`}
+              className="flex items-center gap-2.5 min-w-0 group"
+            >
+              <Avatar src={row.avatarUrl} name={row.fullName} size="sm" />
+              <span className="truncate font-medium text-text group-hover:text-primary-600 group-hover:underline">
+                {row.fullName}
+              </span>
+            </Link>
+            <button
+              type="button"
+              aria-label={`Thao tác với ${row.fullName}`}
+              title="Thao tác"
+              onClick={(e) => handleOpenRowMenuFromButton(row, e)}
+              className="inline-flex lg:hidden size-8 shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              <MoreVertical className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         ),
       },
       {
@@ -175,58 +242,8 @@ export function AdminUsersClient() {
           </span>
         ),
       },
-      {
-        key: "actions",
-        header: "Thao tác",
-        align: "right",
-        sticky: "right",
-        render: (row) => {
-          const isSelf = currentUser?.id === row.id;
-          return (
-            <div className="inline-flex items-center justify-end gap-2">
-              <Link
-                href={`/admin/users/${row.id}`}
-                className="inline-flex h-8 items-center rounded-md border border-border-brand bg-surface px-2.5 text-caption font-medium text-text hover:bg-surface-subtle transition-colors"
-              >
-                Chi tiết
-              </Link>
-              {row.role !== UserRole.ADMIN && !isSelf && (
-                row.status === UserStatus.ACTIVE ? (
-                  <Button
-                    variant="danger-soft"
-                    size="sm"
-                    onClick={() =>
-                      setBanTarget({
-                        id: row.id,
-                        fullName: row.fullName,
-                        email: row.email,
-                      })
-                    }
-                  >
-                    Khóa
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setUnbanTarget({
-                        id: row.id,
-                        fullName: row.fullName,
-                        email: row.email,
-                      })
-                    }
-                  >
-                    Mở khóa
-                  </Button>
-                )
-              )}
-            </div>
-          );
-        },
-      },
     ],
-    [currentUser?.id]
+    [handleOpenRowMenuFromButton]
   );
 
   const errorMessage = isError
@@ -249,6 +266,13 @@ export function AdminUsersClient() {
             </p>
           )}
         </div>
+        <CsvExportButton
+          resource="users"
+          params={{
+            status: urlStatus || undefined,
+            keyword: urlKeyword || undefined,
+          }}
+        />
       </div>
 
       <Card className="p-4">
@@ -300,7 +324,19 @@ export function AdminUsersClient() {
         </div>
       </Card>
 
-      <div className="hidden md:block">
+      <div className="hidden md:block space-y-2">
+        <p className="hidden lg:inline-flex items-center gap-1.5 text-caption text-text-tertiary">
+          <Info className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            Chuột phải vào một dòng để nhắn tin, xem chi tiết hoặc khóa/mở khóa tài khoản.
+          </span>
+        </p>
+        <p className="inline-flex lg:hidden items-center gap-1.5 text-caption text-text-tertiary">
+          <Info className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            Chạm nút ⋮ cạnh tên người dùng để nhắn tin, xem chi tiết hoặc khóa/mở khóa tài khoản.
+          </span>
+        </p>
         <DataTable
           columns={columns}
           data={users}
@@ -308,6 +344,10 @@ export function AdminUsersClient() {
           loading={isLoading}
           error={errorMessage}
           onRetry={() => refetch()}
+          rowTabIndex={0}
+          onRowContextMenu={handleRowContextMenu}
+          onRowKeyDown={handleRowKeyDown}
+          selectedRow={(row) => contextMenu?.user.id === row.id}
           emptyText={
             hasFilters
               ? "Không tìm thấy người dùng phù hợp với bộ lọc."
@@ -337,6 +377,12 @@ export function AdminUsersClient() {
 
       {/* Thẻ mobile */}
       <div className="space-y-3 md:hidden">
+        <p className="inline-flex items-center gap-1.5 text-caption text-text-tertiary">
+          <Info className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            Chạm nút ⋮ để nhắn tin, xem chi tiết, sao chép email hoặc khóa/mở khóa tài khoản.
+          </span>
+        </p>
         {isLoading ? (
           Array.from({ length: 4 }).map((_, idx) => (
             <Card key={idx} className="p-4 space-y-3">
@@ -383,90 +429,47 @@ export function AdminUsersClient() {
             )}
           </Card>
         ) : (
-          users.map((row) => {
-            const isSelf = currentUser?.id === row.id;
-            const canToggle = row.role !== UserRole.ADMIN && !isSelf;
-            return (
-              <Card key={row.id} className="p-4 space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Avatar src={row.avatarUrl} name={row.fullName} size="sm" />
-                    <div className="min-w-0">
-                      <p className="text-small font-semibold text-text truncate">
-                        {row.fullName}
-                      </p>
-                      <p className="text-caption text-text-tertiary truncate">
-                        {row.email}
-                      </p>
-                    </div>
+          users.map((row) => (
+            <Card key={row.id} className="p-4 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <Link
+                  href={`/admin/users/${row.id}`}
+                  className="flex items-center gap-2.5 min-w-0 group"
+                >
+                  <Avatar src={row.avatarUrl} name={row.fullName} size="sm" />
+                  <div className="min-w-0">
+                    <p className="text-small font-semibold text-text truncate group-hover:text-primary-600">
+                      {row.fullName}
+                    </p>
+                    <p className="text-caption text-text-tertiary truncate">
+                      {row.email}
+                    </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusBadge
-                      label={`${row.warningCount ?? 0}/${row.maxWarningsBeforeBan ?? 3}`}
-                      tone={
-                        (row.warningCount ?? 0) >= (row.maxWarningsBeforeBan ?? 3)
-                          ? "danger"
-                          : (row.warningCount ?? 0) > 0
-                            ? "warning"
-                            : "neutral"
-                      }
-                      className="tabular"
-                    />
-                    <StatusBadge statusType="user" value={row.status} />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary">
-                  <span className="tabular">
-                    {formatDisplayCode("USR", row.id)} · {USER_ROLE_LABEL[row.role]}
-                  </span>
-                  <span className="tabular">
-                    {formatDateTime(row.createdAt, "DD/MM/YY HH:mm")}
-                  </span>
-                </div>
-
-                <div className="border-t border-border-subtle pt-3 flex items-center justify-end gap-2">
-                  <Link
-                    href={`/admin/users/${row.id}`}
-                    className="inline-flex h-10 items-center rounded-md border border-border-brand bg-surface px-3 text-small font-medium text-text hover:bg-surface-subtle transition-colors"
+                </Link>
+                <div className="flex shrink-0 items-center gap-1">
+                  <StatusBadge statusType="user" value={row.status} />
+                  <button
+                    type="button"
+                    aria-label={`Thao tác với ${row.fullName}`}
+                    title="Thao tác"
+                    onClick={(e) => handleOpenRowMenuFromButton(row, e)}
+                    className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus"
                   >
-                    Chi tiết
-                  </Link>
-                  {canToggle && (
-                    row.status === UserStatus.ACTIVE ? (
-                      <Button
-                        variant="danger-soft"
-                        size="md"
-                        onClick={() =>
-                          setBanTarget({
-                            id: row.id,
-                            fullName: row.fullName,
-                            email: row.email,
-                          })
-                        }
-                      >
-                        Khóa tài khoản
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="md"
-                        onClick={() =>
-                          setUnbanTarget({
-                            id: row.id,
-                            fullName: row.fullName,
-                            email: row.email,
-                          })
-                        }
-                      >
-                        Mở khóa
-                      </Button>
-                    )
-                  )}
+                    <MoreVertical className="size-4" aria-hidden="true" />
+                  </button>
                 </div>
-              </Card>
-            );
-          })
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary">
+                <span className="tabular">
+                  {formatDisplayCode("USR", row.id)} · {USER_ROLE_LABEL[row.role]} · CB {row.warningCount ?? 0}/{row.maxWarningsBeforeBan ?? 3}
+                </span>
+                <span className="tabular">
+                  {formatDateTime(row.createdAt, "DD/MM/YY HH:mm")}
+                </span>
+              </div>
+            </Card>
+          ))
         )}
       </div>
 
@@ -482,6 +485,26 @@ export function AdminUsersClient() {
 
       <BanUserDialog target={banTarget} onClose={() => setBanTarget(null)} />
       <UnbanUserDialog target={unbanTarget} onClose={() => setUnbanTarget(null)} />
+
+      <AdminUserContextMenu
+        menu={contextMenu}
+        currentAdminId={currentUser?.id}
+        onClose={() => setContextMenu(null)}
+        onMessage={(u) =>
+          openSupport(u.id, {
+            title: u.fullName,
+            avatarUrl: u.avatarUrl ?? null,
+          })
+        }
+        onViewDetail={(u) => router.push(`/admin/users/${u.id}`)}
+        onBan={(u) =>
+          setBanTarget({ id: u.id, fullName: u.fullName, email: u.email })
+        }
+        onUnban={(u) =>
+          setUnbanTarget({ id: u.id, fullName: u.fullName, email: u.email })
+        }
+        onCopyEmail={handleCopyEmail}
+      />
     </div>
   );
 }

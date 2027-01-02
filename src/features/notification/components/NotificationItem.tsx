@@ -37,7 +37,7 @@ export function NotificationItem({
   onNavigate,
 }: NotificationItemProps) {
   const router = useRouter();
-  const { isAdmin } = useSession();
+  const { user, isAdmin } = useSession();
   const chatDock = useOptionalChatDock();
   const [expanded, setExpanded] = useState(false);
 
@@ -45,17 +45,31 @@ export function NotificationItem({
   const isReport = notification.refType === "REPORT";
   const targetHref = getNotificationTargetHref(notification);
   const isMarking = markingId === notification.id;
-  const canOpenMiniChat =
+  const canOpenOrderMiniChat =
     !isAdmin &&
     notification.type === NotificationType.ORDER_CHAT_MESSAGE &&
     typeof notification.refId === "number" &&
     notification.refId > 0 &&
     chatDock !== null &&
     targetHref !== null;
+  const supportTargetUserId =
+    notification.type === NotificationType.SUPPORT_CHAT_MESSAGE
+      ? (notification.refId ?? user?.id ?? null)
+      : null;
+  const canOpenSupportMiniChat =
+    notification.type === NotificationType.SUPPORT_CHAT_MESSAGE &&
+    typeof supportTargetUserId === "number" &&
+    supportTargetUserId > 0 &&
+    chatDock !== null;
 
   const handleOpen = () => {
     if (isUnread) {
       onMarkRead(notification.id);
+    }
+    if (canOpenSupportMiniChat && supportTargetUserId) {
+      chatDock.openSupport(supportTargetUserId);
+      onNavigate?.();
+      return;
     }
     if (targetHref) {
       onNavigate?.();
@@ -75,7 +89,7 @@ export function NotificationItem({
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
       return;
     }
-    if (canOpenMiniChat && notification.refId) {
+    if (canOpenOrderMiniChat && notification.refId) {
       e.preventDefault();
       chatDock.openChat(notification.refId);
       onNavigate?.();
@@ -181,7 +195,7 @@ export function NotificationItem({
           : "bg-surface hover:bg-surface-subtle"
       )}
     >
-      {canOpenMiniChat && targetHref ? (
+      {canOpenOrderMiniChat && targetHref ? (
         <Link
           href={targetHref}
           onClick={handleMiniChatLinkClick}

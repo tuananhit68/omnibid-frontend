@@ -6,7 +6,12 @@ import { QueryClientContext, useMutation } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 import { clearSession, saveSession, updateSessionUser } from "@/lib/auth/session";
 import { resetWsClient } from "@/lib/ws";
+import { UserRole } from "@/types/enums";
 import { accountKeys } from "@/features/account/hooks";
+import {
+  clearAdminIntroFlags,
+  markAdminIntroPending,
+} from "./admin-intro-flag";
 import {
   forgotPassword,
   loginUser,
@@ -38,6 +43,14 @@ export function useLogin() {
     mutationFn: (credentials: LoginRequest) => loginUser(credentials),
     onSuccess: (loginResp) => {
       saveSession(loginResp);
+      if (
+        loginResp.role === UserRole.ADMIN ||
+        loginResp.user.role === UserRole.ADMIN
+      ) {
+        markAdminIntroPending();
+      } else {
+        clearAdminIntroFlags();
+      }
       resetWsClient();
     },
   });
@@ -48,6 +61,14 @@ export function useGoogleLogin() {
     mutationFn: (body: GoogleLoginRequest) => loginWithGoogle(body),
     onSuccess: (loginResp) => {
       saveSession(loginResp);
+      if (
+        loginResp.role === UserRole.ADMIN ||
+        loginResp.user.role === UserRole.ADMIN
+      ) {
+        markAdminIntroPending();
+      } else {
+        clearAdminIntroFlags();
+      }
       resetWsClient();
     },
   });
@@ -93,6 +114,7 @@ function useFinalizeClientLogout() {
   const queryClient = useContext(QueryClientContext);
 
   return useCallback(() => {
+    clearAdminIntroFlags();
     clearSession();
     queryClient?.clear();
     resetWsClient();

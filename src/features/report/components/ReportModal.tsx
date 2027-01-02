@@ -35,12 +35,27 @@ export interface ReportUserTarget {
   roleLabel?: string;
 }
 
+export interface ReportShopTarget {
+  id: number;
+  shopName: string;
+  slug?: string;
+}
+
+export interface ReportReviewTarget {
+  id: number;
+  rating: number;
+  reviewerName?: string | null;
+  comment?: string | null;
+}
+
 export interface ReportModalProps {
   open: boolean;
   onClose: () => void;
   productTarget?: ReportProductTarget;
   orderTarget?: ReportOrderTarget;
   userTarget?: ReportUserTarget;
+  shopTarget?: ReportShopTarget;
+  reviewTarget?: ReportReviewTarget;
 }
 
 export function ReportModal({
@@ -49,12 +64,16 @@ export function ReportModal({
   productTarget,
   orderTarget,
   userTarget,
+  shopTarget,
+  reviewTarget,
 }: ReportModalProps) {
   const toast = useToast();
   const createReportMutation = useCreateReport();
   const [formError, setFormError] = useState<string | null>(null);
 
-  const hasPrimaryTarget = Boolean(productTarget || orderTarget);
+  const hasPrimaryTarget = Boolean(
+    productTarget || orderTarget || shopTarget || reviewTarget
+  );
   const hasUserTarget = Boolean(userTarget);
 
   const {
@@ -102,6 +121,8 @@ export function ReportModal({
     if (values.includePrimaryTarget) {
       if (productTarget) payload.reportedProductId = productTarget.id;
       if (orderTarget) payload.reportedOrderId = orderTarget.id;
+      if (shopTarget) payload.reportedShopId = shopTarget.id;
+      if (reviewTarget) payload.reportedReviewId = reviewTarget.id;
     }
     if (values.includeUserTarget && userTarget) {
       payload.reportedUserId = userTarget.id;
@@ -185,6 +206,28 @@ export function ReportModal({
               />
             )}
 
+            {shopTarget && (
+              <Checkbox
+                label="Cửa hàng này"
+                hint={
+                  shopTarget.slug
+                    ? `${shopTarget.shopName} (@${shopTarget.slug})`
+                    : shopTarget.shopName
+                }
+                disabled={createReportMutation.isPending}
+                {...register("includePrimaryTarget")}
+              />
+            )}
+
+            {reviewTarget && (
+              <Checkbox
+                label="Đánh giá này"
+                hint={`${reviewTarget.rating}/5 sao${reviewTarget.reviewerName ? ` · ${reviewTarget.reviewerName}` : ""}${reviewTarget.comment ? ` — “${reviewTarget.comment.slice(0, 60)}${reviewTarget.comment.length > 60 ? "…" : ""}”` : ""}`}
+                disabled={createReportMutation.isPending}
+                {...register("includePrimaryTarget")}
+              />
+            )}
+
             {userTarget && (
               <Checkbox
                 label={userTarget.roleLabel ?? "Người bán"}
@@ -231,7 +274,11 @@ export function ReportModal({
           <span>
             {orderTarget
               ? "Báo cáo không làm thay đổi trạng thái đơn hàng."
-              : "Báo cáo không tự động dừng phiên đấu giá; quản trị viên sẽ xem xét."}
+              : shopTarget
+                ? "Quản trị viên sẽ xem xét và xử lý theo quy định; báo cáo không tự động khóa cửa hàng."
+                : reviewTarget
+                  ? "Quản trị viên sẽ kiểm duyệt đánh giá và cập nhật lại điểm uy tín nếu phát hiện vi phạm."
+                  : "Báo cáo không tự động dừng phiên đấu giá; quản trị viên sẽ xem xét."}
           </span>
         </div>
 

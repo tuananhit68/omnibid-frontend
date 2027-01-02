@@ -13,6 +13,7 @@ import { requireMockAuth } from "../auth";
 import { getMockDb, mockNowIso } from "../db";
 import { mockError } from "../errors";
 import { publishOrderChatEvent } from "../ws-bus";
+import { consumeMockChatAttachments } from "./chat-attachments";
 
 let nextMessageId = 1000;
 
@@ -25,9 +26,11 @@ const MOCK_CHAT_MESSAGES = new Map<number, OrderChatMessage[]>([
         orderId: 1,
         senderId: 3,
         senderName: "Nguyễn Thị Lan Anh",
+        senderAvatarUrl: null,
         senderRole: "BUYER",
         content:
           "Chào shop, mình vừa cập nhật địa chỉ giao hàng. Nhờ shop kiểm tra giúp nhé!",
+        attachments: [],
         readAt: new Date(Date.now() - 25 * 60_000).toISOString(),
         createdAt: new Date(Date.now() - 30 * 60_000).toISOString(),
       },
@@ -36,9 +39,11 @@ const MOCK_CHAT_MESSAGES = new Map<number, OrderChatMessage[]>([
         orderId: 1,
         senderId: 2,
         senderName: "Trần Minh Quân",
+        senderAvatarUrl: null,
         senderRole: "SELLER",
         content:
           "Chào bạn, mình đã nhận được thông tin. Sau khi hoàn tất thanh toán mình sẽ đóng gói gửi ngay trong ngày.",
+        attachments: [],
         readAt: null,
         createdAt: new Date(Date.now() - 20 * 60_000).toISOString(),
       },
@@ -52,8 +57,10 @@ const MOCK_CHAT_MESSAGES = new Map<number, OrderChatMessage[]>([
         orderId: 2,
         senderId: 2,
         senderName: "Trần Minh Quân",
+        senderAvatarUrl: null,
         senderRole: "SELLER",
         content: "Mình đã nhận thanh toán, chiều nay sẽ bàn giao đơn vị vận chuyển.",
+        attachments: [],
         readAt: null,
         createdAt: new Date(Date.now() - 45 * 60_000).toISOString(),
       },
@@ -67,8 +74,10 @@ const MOCK_CHAT_MESSAGES = new Map<number, OrderChatMessage[]>([
         orderId: 3,
         senderId: 2,
         senderName: "Trần Minh Quân",
+        senderAvatarUrl: null,
         senderRole: "SELLER",
         content: "Hàng đang trên đường giao, bạn chú ý điện thoại giúp shop nhé.",
+        attachments: [],
         readAt: null,
         createdAt: new Date(Date.now() - 60 * 60_000).toISOString(),
       },
@@ -132,8 +141,10 @@ export function handleGetOrderChatMessages(
     nextBeforeId: hasMore && slice.length > 0 ? slice[0].id : null,
     buyerId: order.buyerId,
     buyerName: buyer?.fullName ?? "",
+    buyerAvatarUrl: buyer?.avatarUrl ?? null,
     sellerId: order.sellerId,
     sellerName: seller?.fullName ?? "",
+    sellerAvatarUrl: seller?.avatarUrl ?? null,
     messages: slice,
   };
 }
@@ -164,10 +175,19 @@ export function handleSendOrderChatMessage(
 
   const content =
     typeof body.content === "string" ? body.content.trim() : "";
-  if (!content || content.length > ORDER_CHAT_MAX_LENGTH) {
+  const attachments = consumeMockChatAttachments(
+    body.attachmentIds,
+    user.id,
+    "ORDER",
+    orderId
+  );
+  if (
+    (content.length === 0 && attachments.length === 0) ||
+    content.length > ORDER_CHAT_MAX_LENGTH
+  ) {
     throw mockError(
       "VALIDATION_ERROR",
-      `Nội dung tin nhắn phải từ 1 đến ${ORDER_CHAT_MAX_LENGTH} ký tự`
+      `Nội dung tin nhắn phải từ 1 đến ${ORDER_CHAT_MAX_LENGTH} ký tự hoặc đính kèm ít nhất 1 ảnh`
     );
   }
 
@@ -176,8 +196,10 @@ export function handleSendOrderChatMessage(
     orderId,
     senderId: user.id,
     senderName: user.fullName,
+    senderAvatarUrl: user.avatarUrl ?? null,
     senderRole: isBuyer ? "BUYER" : "SELLER",
     content,
+    attachments,
     readAt: null,
     createdAt: mockNowIso(),
   };

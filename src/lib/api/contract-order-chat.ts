@@ -1,6 +1,5 @@
 /**
- * OmniBid v4 — Hợp đồng DTO cho Đợt 4b: Chat 1-1 theo đơn hàng
- * (Khớp 100% với OrderChatController, dto/chat/* và dto/websocket/OrderChatEvent.java).
+ * OmniBid v4 — Hợp đồng DTO cho Đợt 4b & V16: Chat 1-1 theo đơn hàng + ảnh đính kèm.
  */
 import { z } from "zod";
 import { OrderStatus } from "@/types/enums";
@@ -14,6 +13,23 @@ const OrderStatusValueSchema = z.enum([
   OrderStatus.EXPIRED,
 ]);
 
+export const ChatAttachmentScopeSchema = z.enum(["ORDER", "SUPPORT"]);
+export type ChatAttachmentScope = z.infer<typeof ChatAttachmentScopeSchema>;
+
+export const ChatAttachmentSchema = z.object({
+  id: z.number(),
+  scope: ChatAttachmentScopeSchema,
+  targetId: z.number(),
+  url: z.string(),
+  originalFilename: z.string(),
+  contentType: z.string(),
+  fileSizeBytes: z.number(),
+  width: z.number().nullish(),
+  height: z.number().nullish(),
+  createdAt: z.string(),
+});
+export type ChatAttachment = z.infer<typeof ChatAttachmentSchema>;
+
 export const OrderChatParticipantRoleSchema = z.enum(["BUYER", "SELLER"]);
 export type OrderChatParticipantRole = z.infer<
   typeof OrderChatParticipantRoleSchema
@@ -24,8 +40,13 @@ export const OrderChatMessageSchema = z.object({
   orderId: z.number(),
   senderId: z.number(),
   senderName: z.string().nullable(),
+  senderAvatarUrl: z.string().nullish(),
   senderRole: OrderChatParticipantRoleSchema,
   content: z.string(),
+  attachments: z
+    .array(ChatAttachmentSchema)
+    .nullish()
+    .transform((v) => v ?? []),
   createdAt: z.string(),
   readAt: z.string().nullish(),
 });
@@ -42,8 +63,10 @@ export const OrderChatResponseSchema = z.object({
   nextBeforeId: z.number().nullish(),
   buyerId: z.number(),
   buyerName: z.string().nullable(),
+  buyerAvatarUrl: z.string().nullish(),
   sellerId: z.number(),
   sellerName: z.string().nullable(),
+  sellerAvatarUrl: z.string().nullish(),
   messages: z.array(OrderChatMessageSchema),
 });
 export type OrderChatResponse = z.infer<typeof OrderChatResponseSchema>;
@@ -82,6 +105,7 @@ export const ChatConversationItemSchema = z.object({
   productThumbnailUrl: z.string().nullish(),
   counterpartyId: z.number(),
   counterpartyName: z.string().nullish(),
+  counterpartyAvatarUrl: z.string().nullish(),
   counterpartyRole: OrderChatParticipantRoleSchema,
   lastMessageId: z.number().nullish(),
   lastMessageContent: z.string().nullish(),
@@ -108,6 +132,11 @@ export interface EndpointSchemaRule4b {
 }
 
 export const ENDPOINT_SCHEMA_RULES_ORDER_CHAT: EndpointSchemaRule4b[] = [
+  {
+    method: "POST",
+    pattern: /^\/chat\/attachments$/,
+    schema: ChatAttachmentSchema,
+  },
   {
     method: "GET",
     pattern: /^\/me\/chat\/conversations$/,

@@ -154,6 +154,8 @@ export interface MockReport {
   reportedProductId: number | null;
   reportedUserId: number | null;
   reportedOrderId: number | null;
+  reportedShopId?: number | null;
+  reportedReviewId?: number | null;
   reason: string;
   status: ReportStatus;
   adminNote: string | null;

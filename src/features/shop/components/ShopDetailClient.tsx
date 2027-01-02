@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { notFound } from "next/navigation";
+import { notFound, useRouter } from "next/navigation";
 import {
   Calendar,
   CheckCircle2,
+  Flag,
   Gavel,
   Star,
   Store,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -21,7 +23,9 @@ import { SegmentedControl, type SegmentedOption } from "@/components/ui/Segmente
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TabList, Tabs, TabTrigger } from "@/components/ui/Tabs";
 import { AuctionCard } from "@/features/auction/components/AuctionCard";
+import { ReportModal } from "@/features/report/components";
 import { isApiError } from "@/lib/api/types";
+import { useSession } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { AuctionStatus } from "@/types/enums";
 import { usePublicShop, useShopAuctions } from "../hooks";
@@ -52,11 +56,14 @@ export function ShopDetailClient({
   slugOrId,
   initialShop,
 }: ShopDetailClientProps) {
+  const router = useRouter();
+  const { user, isAuthenticated, isAdmin } = useSession();
   const [activeTab, setActiveTab] = useState<ShopTab>("auctions");
   const [auctionStatus, setAuctionStatus] = useState<AuctionTabStatus>(
     AuctionStatus.ACTIVE
   );
   const [auctionPage, setAuctionPage] = useState(0);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const shopQuery = usePublicShop(slugOrId, initialShop);
   const auctionsQuery = useShopAuctions(
@@ -110,6 +117,15 @@ export function ShopDetailClient({
 
   const shop = shopQuery.data;
   const auctions = auctionsQuery.data?.content ?? [];
+  const canReportShop = !isAdmin && user?.id !== shop.ownerId;
+
+  const handleOpenReportShop = () => {
+    if (!isAuthenticated) {
+      router.push(`/login?next=${encodeURIComponent(`/shops/${shop.slug}`)}`);
+      return;
+    }
+    setReportOpen(true);
+  };
 
   return (
     <div className="space-y-6">
@@ -165,6 +181,19 @@ export function ShopDetailClient({
                 </p>
               </div>
             </div>
+
+            {canReportShop && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                leftIcon={<Flag className="size-3.5" aria-hidden="true" />}
+                onClick={handleOpenReportShop}
+                className="shrink-0 self-start text-text-secondary hover:text-danger"
+              >
+                Báo cáo cửa hàng
+              </Button>
+            )}
           </div>
 
           {shop.description && (
@@ -310,6 +339,18 @@ export function ShopDetailClient({
         </div>
       ) : (
         <ShopReviewsSection slugOrId={slugOrId} />
+      )}
+
+      {canReportShop && (
+        <ReportModal
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          shopTarget={{
+            id: shop.id,
+            shopName: shop.shopName,
+            slug: shop.slug,
+          }}
+        />
       )}
     </div>
   );

@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCheck, ChevronUp, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import type { ChatAttachment } from "@/lib/api/contract";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import type { OrderChatMessage, OrderChatMode } from "../types";
 import { buildGroupedChatMessages } from "../utils";
+import { ChatImageLightbox } from "./ChatImageLightbox";
 
 export interface OrderChatMessageListProps {
   messages: OrderChatMessage[];
@@ -49,6 +51,9 @@ export function OrderChatMessageList({
   const wasNearBottomRef = useRef(true);
   const prevLengthRef = useRef(0);
   const prevLastIdRef = useRef<number | null>(null);
+
+  const [lightboxAttachment, setLightboxAttachment] =
+    useState<ChatAttachment | null>(null);
 
   // Chỉ animate tin nhắn mới (id lớn hơn mốc tải lần đầu); không animate lịch sử hoặc tin cũ tải thêm
   const [initialMaxId] = useState<number>(() =>
@@ -189,26 +194,67 @@ export function OrderChatMessageList({
                     </div>
                   )}
 
-                  <div
-                    title={fullTimestamp}
-                    className={cn(
-                      "max-w-5/6 sm:max-w-3/4 px-3.5 py-2 text-small whitespace-pre-wrap break-words",
-                      getBubbleRadiusClass(
-                        isRightAligned,
-                        isGroupStart,
-                        isGroupEnd
-                      ),
-                      mode === "admin"
-                        ? msg.senderRole === "SELLER"
-                          ? "bg-primary-50 text-text border border-border-brand"
-                          : "bg-surface text-text border border-border"
-                        : isOwn
-                          ? "bg-primary-600 text-text-inverse"
-                          : "bg-surface text-text border border-border"
-                    )}
-                  >
-                    {msg.content}
-                  </div>
+                  {msg.attachments && msg.attachments.length > 0 && (
+                    <div
+                      className={cn(
+                        msg.attachments.length === 1
+                          ? "max-w-56"
+                          : "grid max-w-60 grid-cols-2 gap-1.5"
+                      )}
+                    >
+                      {msg.attachments.map((att) => (
+                        <button
+                          key={att.id}
+                          type="button"
+                          onClick={() => setLightboxAttachment(att)}
+                          title={att.originalFilename || "Xem ảnh phóng to"}
+                          aria-label={`Phóng to ảnh ${att.originalFilename || ""}`.trim()}
+                          className={cn(
+                            "group/img block overflow-hidden rounded-xl border border-border bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2",
+                            msg.attachments.length === 1
+                              ? "max-h-56 w-full"
+                              : "aspect-square w-full"
+                          )}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={att.url}
+                            alt={att.originalFilename || "Ảnh trong tin nhắn"}
+                            loading="lazy"
+                            className={cn(
+                              "block w-full transition-transform duration-150 motion-reduce:transition-none group-hover/img:scale-105",
+                              msg.attachments.length === 1
+                                ? "max-h-56 object-cover"
+                                : "size-full object-cover"
+                            )}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {msg.content.trim().length > 0 && (
+                    <div
+                      title={fullTimestamp}
+                      className={cn(
+                        "max-w-5/6 sm:max-w-3/4 px-3.5 py-2 text-small whitespace-pre-wrap break-words",
+                        getBubbleRadiusClass(
+                          isRightAligned,
+                          isGroupStart,
+                          isGroupEnd
+                        ),
+                        mode === "admin"
+                          ? msg.senderRole === "SELLER"
+                            ? "bg-primary-50 text-text border border-border-brand"
+                            : "bg-surface text-text border border-border"
+                          : isOwn
+                            ? "bg-primary-600 text-text-inverse"
+                            : "bg-surface text-text border border-border"
+                      )}
+                    >
+                      {msg.content}
+                    </div>
+                  )}
 
                   {(isGroupEnd || showSeen) && (
                     <div className="flex items-center gap-1.5 px-1 pt-0.5 text-caption text-text-tertiary tabular">
@@ -234,6 +280,11 @@ export function OrderChatMessageList({
           })}
         </div>
       )}
+
+      <ChatImageLightbox
+        attachment={lightboxAttachment}
+        onClose={() => setLightboxAttachment(null)}
+      />
     </div>
   );
 }

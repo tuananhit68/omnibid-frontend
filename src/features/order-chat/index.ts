@@ -4,6 +4,8 @@ export * from "./api";
 export * from "./hooks";
 export * from "./conversations-api";
 export * from "./conversations-hooks";
+export * from "./support-api";
+export * from "./support-hooks";
 export * from "./dock-state";
 export * from "./ChatDockContext";
 export * from "./components";

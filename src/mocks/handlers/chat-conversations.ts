@@ -96,9 +96,16 @@ export function handleGetMyChatConversations(
         productThumbnailUrl: thumbnail,
         counterpartyId,
         counterpartyName: counterparty?.fullName ?? null,
+        counterpartyAvatarUrl: counterparty?.avatarUrl ?? null,
         counterpartyRole: callerIsBuyer ? "SELLER" : "BUYER",
         lastMessageId: lastMsg?.id ?? null,
-        lastMessageContent: lastMsg ? truncatePreview(lastMsg.content) : null,
+        lastMessageContent: lastMsg
+          ? lastMsg.content.trim()
+            ? truncatePreview(lastMsg.content)
+            : lastMsg.attachments.length > 0
+              ? "[Hình ảnh]"
+              : null
+          : null,
         lastMessageSenderId: lastMsg?.senderId ?? null,
         lastMessageAt: lastMsg?.createdAt ?? null,
         unreadCount,

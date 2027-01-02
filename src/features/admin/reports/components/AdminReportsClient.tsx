@@ -18,6 +18,7 @@ import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Tabs, TabList, TabTrigger } from "@/components/ui/Tabs";
+import { CsvExportButton } from "../../shared/CsvExportButton";
 import { useAdminStatistics } from "../../statistics/hooks";
 import { useAdminReports } from "../hooks";
 import type { ReportTargetType } from "../types";
@@ -30,6 +31,8 @@ const TARGET_TYPE_OPTIONS = [
   { value: "PRODUCT", label: "Sản phẩm" },
   { value: "USER", label: "Người dùng" },
   { value: "ORDER", label: "Đơn hàng" },
+  { value: "SHOP", label: "Cửa hàng" },
+  { value: "REVIEW", label: "Đánh giá" },
 ];
 
 function summarizeTargets(item: AdminReportItem): string {
@@ -42,6 +45,14 @@ function summarizeTargets(item: AdminReportItem): string {
   }
   if (item.targets.order) {
     parts.push(`Đơn ${formatDisplayCode("ORD", item.targets.order.id)}`);
+  }
+  if (item.targets.shop) {
+    parts.push(`Cửa hàng ${item.targets.shop.shopName}`);
+  }
+  if (item.targets.review) {
+    parts.push(
+      `Đánh giá #${item.targets.review.id} (${item.targets.review.rating}/5)`
+    );
   }
   return parts.length > 0 ? parts.join(" · ") : "Không xác định";
 }
@@ -107,18 +118,24 @@ export function AdminReportsClient() {
           </p>
         </div>
 
-        <div className="w-full sm:w-56">
-          <Select
-            aria-label="Lọc theo loại đối tượng"
-            value={urlTargetType}
-            options={TARGET_TYPE_OPTIONS}
-            onChange={(e) =>
-              updateUrl({
-                targetType: e.target.value,
-                id: undefined,
-                page: 0,
-              })
-            }
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="w-full sm:w-56">
+            <Select
+              aria-label="Lọc theo loại đối tượng"
+              value={urlTargetType}
+              options={TARGET_TYPE_OPTIONS}
+              onChange={(e) =>
+                updateUrl({
+                  targetType: e.target.value,
+                  id: undefined,
+                  page: 0,
+                })
+              }
+            />
+          </div>
+          <CsvExportButton
+            resource="reports"
+            params={{ status: urlStatus || undefined }}
           />
         </div>
       </div>

@@ -5,9 +5,11 @@ import {
   AuctionEventSchema,
   NotificationSchema,
   OrderChatEventSchema,
+  SupportChatEventSchema,
   type AuctionEvent,
   type Notification,
   type OrderChatEvent,
+  type SupportChatEvent,
 } from "@/lib/api/contract";
 import { ensureValidAccessToken } from "@/lib/api/client";
 import type {
@@ -15,29 +17,25 @@ import type {
   AuctionEventHandler,
   NotificationEventHandler,
   OrderChatEventHandler,
+  SupportChatEventHandler,
   WsConnectionStatus,
   WsStatusListener,
 } from "./types";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8080/ws";
 const USER_NOTIFICATIONS_DESTINATION = "/user/queue/notifications";
+const ADMIN_SUPPORT_INBOX_DESTINATION = "/topic/admin/support-inbox";
 
-interface SubscriptionEntry {
-  auctionId: number;
+interface PublicSubEntry {
+  destination: string;
   handler: AuctionEventHandler;
   onReconnect?: () => void;
   stompSub?: StompSubscription;
 }
 
-interface NotificationSubscriptionEntry {
-  handler: NotificationEventHandler;
-  onReconnect?: () => void;
-  stompSub?: StompSubscription;
-}
-
-interface OrderChatSubscriptionEntry {
-  orderId: number;
-  handler: OrderChatEventHandler;
+interface PrivateSubEntry {
+  destination: string;
+  onMessage: (body: string) => void;
   onReconnect?: () => void;
   stompSub?: StompSubscription;
 }
@@ -48,16 +46,11 @@ class StompAuctionChannel implements AuctionChannel {
   private hasConnectedOnce = false;
   private authenticatedOnConnect = false;
   private statusListeners = new Set<WsStatusListener>();
-  private entries = new Set<SubscriptionEntry>();
-  private notificationEntries = new Set<NotificationSubscriptionEntry>();
-  private orderChatEntries = new Set<OrderChatSubscriptionEntry>();
+  private publicEntries = new Set<PublicSubEntry>();
+  private privateEntries = new Set<PrivateSubEntry>();
 
   private hasActiveSubscribers(): boolean {
-    return (
-      this.entries.size > 0 ||
-      this.notificationEntries.size > 0 ||
-      this.orderChatEntries.size > 0
-    );
+    return this.publicEntries.size > 0 || this.privateEntries.size > 0;
   }
 
   private setStatus(next: WsConnectionStatus) {
@@ -87,35 +80,22 @@ class StompAuctionChannel implements AuctionChannel {
         this.hasConnectedOnce = true;
         this.setStatus("connected");
 
-        this.entries.forEach((entry) => {
-          this.attachStompSubscription(client, entry);
-          if (wasReconnect && entry.onReconnect) {
-            entry.onReconnect();
-          }
+        this.publicEntries.forEach((entry) => {
+          this.attachPublic(client, entry);
+          if (wasReconnect && entry.onReconnect) entry.onReconnect();
         });
 
-        // Chỉ subscribe kênh riêng tư khi CONNECT có JWT hợp lệ
         if (this.authenticatedOnConnect) {
-          this.notificationEntries.forEach((entry) => {
-            this.attachNotificationSubscription(client, entry);
-            if (wasReconnect && entry.onReconnect) {
-              entry.onReconnect();
-            }
-          });
-          this.orderChatEntries.forEach((entry) => {
-            this.attachOrderChatSubscription(client, entry);
-            if (wasReconnect && entry.onReconnect) {
-              entry.onReconnect();
-            }
+          this.privateEntries.forEach((entry) => {
+            this.attachPrivate(client, entry);
+            if (wasReconnect && entry.onReconnect) entry.onReconnect();
           });
         }
       },
       onWebSocketClose: () => {
-        if (this.hasActiveSubscribers()) {
-          this.setStatus("reconnecting");
-        } else {
-          this.setStatus("disconnected");
-        }
+        this.setStatus(
+          this.hasActiveSubscribers() ? "reconnecting" : "disconnected"
+        );
       },
       onStompError: () => {
         if (this.hasActiveSubscribers()) {
@@ -128,63 +108,29 @@ class StompAuctionChannel implements AuctionChannel {
     return client;
   }
 
-  private attachStompSubscription(client: Client, entry: SubscriptionEntry) {
+  private attachPublic(client: Client, entry: PublicSubEntry) {
     try {
       entry.stompSub?.unsubscribe();
     } catch {
-      // Bỏ qua lỗi khi đóng subscription cũ
+      // ignore
     }
     if (!client.connected) return;
 
-    const destination = `/topic/auctions/${entry.auctionId}`;
-    entry.stompSub = client.subscribe(destination, (message: IMessage) => {
+    entry.stompSub = client.subscribe(entry.destination, (msg: IMessage) => {
       try {
-        const raw = JSON.parse(message.body) as unknown;
-        const parsed = AuctionEventSchema.safeParse(raw);
+        const parsed = AuctionEventSchema.safeParse(JSON.parse(msg.body));
         if (parsed.success) {
           entry.handler(parsed.data as AuctionEvent);
         } else if (process.env.NODE_ENV === "development") {
           console.warn("[WS] Invalid AuctionEvent payload", parsed.error.issues);
         }
       } catch {
-        // Bỏ qua frame không phải JSON
+        // ignore non-JSON frame
       }
     });
   }
 
-  private attachNotificationSubscription(
-    client: Client,
-    entry: NotificationSubscriptionEntry
-  ) {
-    try {
-      entry.stompSub?.unsubscribe();
-    } catch {
-      // Bỏ qua lỗi khi đóng subscription cũ
-    }
-    if (!client.connected || !this.authenticatedOnConnect) return;
-
-    entry.stompSub = client.subscribe(
-      USER_NOTIFICATIONS_DESTINATION,
-      (message: IMessage) => {
-        try {
-          const raw = JSON.parse(message.body) as unknown;
-          const parsed = NotificationSchema.safeParse(raw);
-          if (parsed.success) {
-            entry.handler(parsed.data as Notification);
-          } else if (process.env.NODE_ENV === "development") {
-            console.warn("[WS] Invalid Notification payload", parsed.error.issues);
-          }
-        } catch {
-          // Bỏ qua frame không phải JSON
-        }
-      }
-    );
-  }
-
-  private attachOrderChatSubscription(
-    client: Client,
-    entry: OrderChatSubscriptionEntry
-  ) {
+  private attachPrivate(client: Client, entry: PrivateSubEntry) {
     try {
       entry.stompSub?.unsubscribe();
     } catch {
@@ -192,37 +138,26 @@ class StompAuctionChannel implements AuctionChannel {
     }
     if (!client.connected || !this.authenticatedOnConnect) return;
 
-    const destination = `/topic/orders/${entry.orderId}/chat`;
-    entry.stompSub = client.subscribe(destination, (message: IMessage) => {
-      try {
-        const raw = JSON.parse(message.body) as unknown;
-        const parsed = OrderChatEventSchema.safeParse(raw);
-        if (parsed.success) {
-          entry.handler(parsed.data as OrderChatEvent);
-        } else if (process.env.NODE_ENV === "development") {
-          console.warn("[WS] Invalid OrderChatEvent payload", parsed.error.issues);
-        }
-      } catch {
-        // Bỏ qua frame không phải JSON
-      }
+    entry.stompSub = client.subscribe(entry.destination, (msg: IMessage) => {
+      entry.onMessage(msg.body);
     });
   }
 
-  subscribe(
-    auctionId: number,
-    onEvent: AuctionEventHandler,
+  private subscribePrivate(
+    destination: string,
+    onMessage: (body: string) => void,
     onReconnect?: () => void
   ): () => void {
-    const entry: SubscriptionEntry = {
-      auctionId,
-      handler: onEvent,
-      onReconnect,
-    };
-    this.entries.add(entry);
+    const entry: PrivateSubEntry = { destination, onMessage, onReconnect };
+    this.privateEntries.add(entry);
 
     const client = this.ensureClient();
     if (client.connected) {
-      this.attachStompSubscription(client, entry);
+      if (this.authenticatedOnConnect) {
+        this.attachPrivate(client, entry);
+      } else {
+        this.reset();
+      }
     } else if (!client.active) {
       client.activate();
     }
@@ -233,7 +168,40 @@ class StompAuctionChannel implements AuctionChannel {
       } catch {
         // ignore
       }
-      this.entries.delete(entry);
+      this.privateEntries.delete(entry);
+      if (!this.hasActiveSubscribers() && this.client?.active) {
+        void this.client.deactivate();
+        this.setStatus("idle");
+      }
+    };
+  }
+
+  subscribe(
+    auctionId: number,
+    onEvent: AuctionEventHandler,
+    onReconnect?: () => void
+  ): () => void {
+    const entry: PublicSubEntry = {
+      destination: `/topic/auctions/${auctionId}`,
+      handler: onEvent,
+      onReconnect,
+    };
+    this.publicEntries.add(entry);
+
+    const client = this.ensureClient();
+    if (client.connected) {
+      this.attachPublic(client, entry);
+    } else if (!client.active) {
+      client.activate();
+    }
+
+    return () => {
+      try {
+        entry.stompSub?.unsubscribe();
+      } catch {
+        // ignore
+      }
+      this.publicEntries.delete(entry);
       if (!this.hasActiveSubscribers() && this.client?.active) {
         void this.client.deactivate();
         this.setStatus("idle");
@@ -245,36 +213,22 @@ class StompAuctionChannel implements AuctionChannel {
     onNotification: NotificationEventHandler,
     onReconnect?: () => void
   ): () => void {
-    const entry: NotificationSubscriptionEntry = {
-      handler: onNotification,
-      onReconnect,
-    };
-    this.notificationEntries.add(entry);
-
-    const client = this.ensureClient();
-    if (client.connected) {
-      if (this.authenticatedOnConnect) {
-        this.attachNotificationSubscription(client, entry);
-      } else {
-        // Kết nối hiện tại là ẩn danh (guest vừa đăng nhập) → reset để CONNECT lại kèm JWT
-        this.reset();
-      }
-    } else if (!client.active) {
-      client.activate();
-    }
-
-    return () => {
-      try {
-        entry.stompSub?.unsubscribe();
-      } catch {
-        // ignore
-      }
-      this.notificationEntries.delete(entry);
-      if (!this.hasActiveSubscribers() && this.client?.active) {
-        void this.client.deactivate();
-        this.setStatus("idle");
-      }
-    };
+    return this.subscribePrivate(
+      USER_NOTIFICATIONS_DESTINATION,
+      (body) => {
+        try {
+          const parsed = NotificationSchema.safeParse(JSON.parse(body));
+          if (parsed.success) {
+            onNotification(parsed.data as Notification);
+          } else if (process.env.NODE_ENV === "development") {
+            console.warn("[WS] Invalid Notification payload", parsed.error.issues);
+          }
+        } catch {
+          // ignore
+        }
+      },
+      onReconnect
+    );
   }
 
   subscribeOrderChat(
@@ -282,36 +236,67 @@ class StompAuctionChannel implements AuctionChannel {
     onEvent: OrderChatEventHandler,
     onReconnect?: () => void
   ): () => void {
-    const entry: OrderChatSubscriptionEntry = {
-      orderId,
-      handler: onEvent,
-      onReconnect,
-    };
-    this.orderChatEntries.add(entry);
+    return this.subscribePrivate(
+      `/topic/orders/${orderId}/chat`,
+      (body) => {
+        try {
+          const parsed = OrderChatEventSchema.safeParse(JSON.parse(body));
+          if (parsed.success) {
+            onEvent(parsed.data as OrderChatEvent);
+          } else if (process.env.NODE_ENV === "development") {
+            console.warn("[WS] Invalid OrderChatEvent payload", parsed.error.issues);
+          }
+        } catch {
+          // ignore
+        }
+      },
+      onReconnect
+    );
+  }
 
-    const client = this.ensureClient();
-    if (client.connected) {
-      if (this.authenticatedOnConnect) {
-        this.attachOrderChatSubscription(client, entry);
-      } else {
-        this.reset();
-      }
-    } else if (!client.active) {
-      client.activate();
-    }
+  subscribeSupportChat(
+    userId: number,
+    onEvent: SupportChatEventHandler,
+    onReconnect?: () => void
+  ): () => void {
+    return this.subscribePrivate(
+      `/topic/support/users/${userId}`,
+      (body) => {
+        try {
+          const parsed = SupportChatEventSchema.safeParse(JSON.parse(body));
+          if (parsed.success) {
+            onEvent(parsed.data as SupportChatEvent);
+          } else if (process.env.NODE_ENV === "development") {
+            console.warn("[WS] Invalid SupportChatEvent payload", parsed.error.issues);
+          }
+        } catch {
+          // ignore
+        }
+      },
+      onReconnect
+    );
+  }
 
-    return () => {
-      try {
-        entry.stompSub?.unsubscribe();
-      } catch {
-        // ignore
-      }
-      this.orderChatEntries.delete(entry);
-      if (!this.hasActiveSubscribers() && this.client?.active) {
-        void this.client.deactivate();
-        this.setStatus("idle");
-      }
-    };
+  subscribeAdminSupportInbox(
+    onEvent: SupportChatEventHandler,
+    onReconnect?: () => void
+  ): () => void {
+    return this.subscribePrivate(
+      ADMIN_SUPPORT_INBOX_DESTINATION,
+      (body) => {
+        try {
+          const parsed = SupportChatEventSchema.safeParse(JSON.parse(body));
+          if (parsed.success) {
+            onEvent(parsed.data as SupportChatEvent);
+          } else if (process.env.NODE_ENV === "development") {
+            console.warn("[WS] Invalid AdminSupportInbox payload", parsed.error.issues);
+          }
+        } catch {
+          // ignore
+        }
+      },
+      onReconnect
+    );
   }
 
   onStatusChange(listener: WsStatusListener): () => void {
@@ -327,7 +312,7 @@ class StompAuctionChannel implements AuctionChannel {
   }
 
   reset(): void {
-    this.entries.forEach((entry) => {
+    this.publicEntries.forEach((entry) => {
       try {
         entry.stompSub?.unsubscribe();
       } catch {
@@ -335,17 +320,7 @@ class StompAuctionChannel implements AuctionChannel {
       }
       entry.stompSub = undefined;
     });
-
-    this.notificationEntries.forEach((entry) => {
-      try {
-        entry.stompSub?.unsubscribe();
-      } catch {
-        // ignore
-      }
-      entry.stompSub = undefined;
-    });
-
-    this.orderChatEntries.forEach((entry) => {
+    this.privateEntries.forEach((entry) => {
       try {
         entry.stompSub?.unsubscribe();
       } catch {

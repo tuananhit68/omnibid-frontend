@@ -169,6 +169,7 @@ export const NotificationType = {
   NEW_REVIEW: "NEW_REVIEW",
   SAVED_SEARCH_MATCH: "SAVED_SEARCH_MATCH",
   ORDER_CHAT_MESSAGE: "ORDER_CHAT_MESSAGE",
+  SUPPORT_CHAT_MESSAGE: "SUPPORT_CHAT_MESSAGE",
 } as const;
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 
@@ -185,6 +186,7 @@ export const NOTIFICATION_TYPE_META: Record<NotificationType, StatusMeta> = {
   [NotificationType.NEW_REVIEW]: { label: "Đánh giá mới", tone: "success" },
   [NotificationType.SAVED_SEARCH_MATCH]: { label: "Tìm kiếm phù hợp", tone: "info" },
   [NotificationType.ORDER_CHAT_MESSAGE]: { label: "Tin nhắn mới", tone: "info" },
+  [NotificationType.SUPPORT_CHAT_MESSAGE]: { label: "Tin nhắn hỗ trợ", tone: "info" },
 };
 
 // --------------------------------------------------
@@ -251,6 +253,72 @@ export const REPORT_STATUS_META: Record<ReportStatus, StatusMeta> = {
   [ReportStatus.PENDING]: { label: "Chờ xử lý", tone: "warning" },
   [ReportStatus.RESOLVED]: { label: "Đã xử lý", tone: "success" },
   [ReportStatus.REJECTED]: { label: "Bác bỏ", tone: "neutral" },
+};
+
+// --------------------------------------------------
+// 5c. ReportTargetType, ReportResolveAction & Anomalies (Đợt 4c)
+// --------------------------------------------------
+export const ReportTargetType = {
+  PRODUCT: "PRODUCT",
+  USER: "USER",
+  ORDER: "ORDER",
+  SHOP: "SHOP",
+  REVIEW: "REVIEW",
+} as const;
+export type ReportTargetType =
+  (typeof ReportTargetType)[keyof typeof ReportTargetType];
+
+export const REPORT_TARGET_TYPE_LABEL: Record<ReportTargetType, string> = {
+  [ReportTargetType.PRODUCT]: "Sản phẩm",
+  [ReportTargetType.USER]: "Người dùng",
+  [ReportTargetType.ORDER]: "Đơn hàng",
+  [ReportTargetType.SHOP]: "Cửa hàng",
+  [ReportTargetType.REVIEW]: "Đánh giá",
+};
+
+export const ReportResolveAction = {
+  NONE: "NONE",
+  HIDE_REVIEW: "HIDE_REVIEW",
+  DEACTIVATE_SHOP: "DEACTIVATE_SHOP",
+  HIDE_PRODUCT: "HIDE_PRODUCT",
+} as const;
+export type ReportResolveAction =
+  (typeof ReportResolveAction)[keyof typeof ReportResolveAction];
+
+export const REPORT_RESOLVE_ACTION_LABEL: Record<ReportResolveAction, string> = {
+  [ReportResolveAction.NONE]: "Chỉ đóng báo cáo",
+  [ReportResolveAction.HIDE_REVIEW]: "Ẩn đánh giá vi phạm",
+  [ReportResolveAction.DEACTIVATE_SHOP]: "Tạm khóa cửa hàng",
+  [ReportResolveAction.HIDE_PRODUCT]: "Ẩn sản phẩm vi phạm",
+};
+
+export const AnomalyType = {
+  RAPID_PRICE_SPIKE: "RAPID_PRICE_SPIKE",
+  HEAVY_EXTENSION: "HEAVY_EXTENSION",
+  BIDDER_CONCENTRATION: "BIDDER_CONCENTRATION",
+  FREQUENT_CANCEL_OR_RELIST: "FREQUENT_CANCEL_OR_RELIST",
+} as const;
+export type AnomalyType = (typeof AnomalyType)[keyof typeof AnomalyType];
+
+export const ANOMALY_TYPE_LABEL: Record<AnomalyType, string> = {
+  [AnomalyType.RAPID_PRICE_SPIKE]: "Tăng giá đột biến",
+  [AnomalyType.HEAVY_EXTENSION]: "Gia hạn nhiều lần",
+  [AnomalyType.BIDDER_CONCENTRATION]: "Tập trung đặt giá bất thường",
+  [AnomalyType.FREQUENT_CANCEL_OR_RELIST]: "Hủy / đăng lại nhiều lần",
+};
+
+export const AnomalySeverity = {
+  LOW: "LOW",
+  MEDIUM: "MEDIUM",
+  HIGH: "HIGH",
+} as const;
+export type AnomalySeverity =
+  (typeof AnomalySeverity)[keyof typeof AnomalySeverity];
+
+export const ANOMALY_SEVERITY_META: Record<AnomalySeverity, StatusMeta> = {
+  [AnomalySeverity.LOW]: { label: "Thấp", tone: "neutral" },
+  [AnomalySeverity.MEDIUM]: { label: "Trung bình", tone: "warning" },
+  [AnomalySeverity.HIGH]: { label: "Cao", tone: "danger" },
 };
 
 // --------------------------------------------------

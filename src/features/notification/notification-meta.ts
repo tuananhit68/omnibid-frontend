@@ -35,6 +35,10 @@ export const NOTIFICATION_TYPE_OPTIONS: Array<{
     label: NOTIFICATION_TYPE_META[NotificationType.ORDER_CHAT_MESSAGE].label,
   },
   {
+    value: NotificationType.SUPPORT_CHAT_MESSAGE,
+    label: NOTIFICATION_TYPE_META[NotificationType.SUPPORT_CHAT_MESSAGE].label,
+  },
+  {
     value: NotificationType.NEW_REVIEW,
     label: NOTIFICATION_TYPE_META[NotificationType.NEW_REVIEW].label,
   },
@@ -77,6 +81,10 @@ export function getNotificationTargetHref(
       return `/orders/${notification.refId}`;
     }
     return "/me/orders";
+  }
+
+  if (notification.type === NotificationType.SUPPORT_CHAT_MESSAGE) {
+    return "/me/notifications";
   }
 
   if (notification.type === NotificationType.NEW_REVIEW) {

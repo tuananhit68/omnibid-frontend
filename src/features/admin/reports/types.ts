@@ -1,6 +1,10 @@
-import type { ReportStatus } from "@/types/enums";
+import type {
+  ReportResolveAction,
+  ReportStatus,
+  ReportTargetType,
+} from "@/types/enums";
 
-export type ReportTargetType = "PRODUCT" | "USER" | "ORDER";
+export type { ReportResolveAction, ReportTargetType };
 
 export interface AdminReportsParams {
   status?: ReportStatus | "";
@@ -14,4 +18,5 @@ export interface ResolveReportPayload {
   reportId: number;
   decision: "RESOLVED" | "REJECTED";
   note: string;
+  action?: ReportResolveAction;
 }

@@ -11,6 +11,7 @@ import { PRODUCT_STATUS_META, ProductStatus } from "@/types/enums";
 import { SearchIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { CategoryTreeSelect } from "@/components/ui/CategoryTreeSelect";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
@@ -70,14 +71,8 @@ export function AdminProductsClient() {
     sort: "name,asc",
   });
 
-  const categoryOptions = useMemo(
-    () => [
-      { value: "", label: "Tất cả danh mục" },
-      ...(categoriesPage?.content ?? []).map((c) => ({
-        value: String(c.id),
-        label: c.name,
-      })),
-    ],
+  const categories = useMemo(
+    () => categoriesPage?.content ?? [],
     [categoriesPage?.content]
   );
 
@@ -219,11 +214,17 @@ export function AdminProductsClient() {
             />
           </div>
           <div className="md:col-span-3">
-            <Select
-              aria-label="Lọc theo danh mục"
-              value={urlCategoryId}
-              options={categoryOptions}
-              onChange={(e) => updateUrl({ categoryId: e.target.value, page: 0 })}
+            <CategoryTreeSelect
+              categories={categories}
+              value={urlCategoryId ? Number(urlCategoryId) : undefined}
+              onChange={(nextId) =>
+                updateUrl({
+                  categoryId: nextId ? String(nextId) : undefined,
+                  page: 0,
+                })
+              }
+              ariaLabel="Lọc theo danh mục"
+              allLabel="Tất cả danh mục"
             />
           </div>
           <div className="md:col-span-3">

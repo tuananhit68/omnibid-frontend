@@ -6,6 +6,7 @@ import {
   BookmarkCheck,
   CalendarClock,
   Clock,
+  Headphones,
   MessageSquare,
   Star,
 } from "lucide-react";
@@ -38,6 +39,7 @@ const TYPE_STYLE: Record<NotificationType, string> = {
   [NotificationType.NEW_REVIEW]: "bg-success-bg text-success-strong",
   [NotificationType.SAVED_SEARCH_MATCH]: "bg-primary-50 text-primary-600",
   [NotificationType.ORDER_CHAT_MESSAGE]: "bg-info-bg text-info",
+  [NotificationType.SUPPORT_CHAT_MESSAGE]: "bg-primary-50 text-primary-600",
 };
 
 export function NotificationTypeIcon({
@@ -73,6 +75,8 @@ export function NotificationTypeIcon({
         return <BookmarkCheck className={iconClass} aria-hidden="true" />;
       case NotificationType.ORDER_CHAT_MESSAGE:
         return <MessageSquare className={iconClass} aria-hidden="true" />;
+      case NotificationType.SUPPORT_CHAT_MESSAGE:
+        return <Headphones className={iconClass} aria-hidden="true" />;
     }
   };
 

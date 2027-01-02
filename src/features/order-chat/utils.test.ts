@@ -19,6 +19,7 @@ function makeMsg(overrides: Partial<OrderChatMessage> = {}): OrderChatMessage {
     senderName: "Nguyễn Thị Lan Anh",
     senderRole: "BUYER",
     content: "Xin chào",
+    attachments: [],
     readAt: null,
     createdAt: "2026-11-10T10:00:00+07:00",
     ...overrides,

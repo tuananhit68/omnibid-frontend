@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Star } from "lucide-react";
+import { Flag, Pencil, Star } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+import { ReportModal } from "@/features/report/components";
 import type { ReviewItem } from "@/lib/api/contract";
 import { ApiError } from "@/lib/api/types";
+import { useSession } from "@/lib/auth/session";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import {
@@ -95,8 +97,10 @@ function ReviewDisplayBox({
 
 export function OrderReviewsCard({ orderId, isBuyer }: OrderReviewsCardProps) {
   const toast = useToast();
+  const { user, isAdmin } = useSession();
   const [editing, setEditing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useOrderReviews(
     orderId,
@@ -251,6 +255,20 @@ export function OrderReviewsCard({ orderId, isBuyer }: OrderReviewsCardProps) {
           <ReviewDisplayBox
             heading={`Đánh giá từ ${counterpartyRoleLabel}`}
             review={counterpartyReview}
+            action={
+              !isAdmin &&
+              !counterpartyReview.isHidden &&
+              user?.id !== counterpartyReview.reviewerId ? (
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(true)}
+                  className="inline-flex items-center gap-1 rounded px-2 py-1 text-caption text-text-tertiary hover:bg-danger-bg hover:text-danger transition-colors focus-visible:outline-2 focus-visible:outline-focus"
+                >
+                  <Flag className="size-3" aria-hidden="true" />
+                  <span>Báo cáo</span>
+                </button>
+              ) : undefined
+            }
           />
         ) : (
           <p className="text-small text-text-tertiary">
@@ -260,6 +278,19 @@ export function OrderReviewsCard({ orderId, isBuyer }: OrderReviewsCardProps) {
           </p>
         )}
       </div>
+
+      {counterpartyReview && !counterpartyReview.isHidden && (
+        <ReportModal
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          reviewTarget={{
+            id: counterpartyReview.id,
+            rating: counterpartyReview.rating,
+            reviewerName: counterpartyReview.reviewerName,
+            comment: counterpartyReview.comment,
+          }}
+        />
+      )}
     </Card>
   );
 }

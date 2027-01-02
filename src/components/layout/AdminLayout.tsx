@@ -3,9 +3,12 @@
 import { Suspense, useCallback, useState, useRef, useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ExternalLink, History, ShieldAlert, Star, Store } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/auth/session";
 import { useLogout } from "@/features/auth/hooks";
+import { ChatHeaderButton } from "@/features/order-chat/components/ChatHeaderButton";
+import { AdminIntroOverlay } from "./AdminIntroOverlay";
 import { Logo } from "./Logo";
 import { SkipLink } from "./SkipLink";
 import { MockModeBanner } from "./MockModeBanner";
@@ -34,11 +37,15 @@ export interface AdminLayoutProps {
 const ADMIN_NAV = [
   { href: "/admin", label: "Tổng quan", icon: LayoutDashboardIcon, exact: true },
   { href: "/admin/users", label: "Người dùng", icon: UsersIcon },
+  { href: "/admin/shops", label: "Cửa hàng", icon: Store },
   { href: "/admin/products", label: "Sản phẩm", icon: BoxIcon },
   { href: "/admin/auctions", label: "Phiên đấu giá", icon: GavelIcon },
   { href: "/admin/orders", label: "Đơn hàng", icon: ShoppingBagIcon },
+  { href: "/admin/reviews", label: "Đánh giá", icon: Star },
   { href: "/admin/categories", label: "Danh mục", icon: TagIcon },
   { href: "/admin/reports", label: "Báo cáo vi phạm", icon: FlagIcon },
+  { href: "/admin/anomalies", label: "Phiên bất thường", icon: ShieldAlert },
+  { href: "/admin/audit-logs", label: "Nhật ký hệ thống", icon: History },
 ] as const;
 
 function AdminLayoutInner({ children, pendingReports = 0 }: AdminLayoutProps) {
@@ -118,33 +125,44 @@ function AdminLayoutInner({ children, pendingReports = 0 }: AdminLayoutProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
+      <AdminIntroOverlay />
       <SkipLink />
       <header className="sticky top-0 z-30 border-b border-border-brand bg-surface">
         <MockModeBanner />
         <EmailVerificationBanner />
-        <div className="flex h-14 md:h-16 items-center justify-between gap-3 px-4 md:px-6">
-          <div className="flex items-center gap-3">
+        <div className="flex h-14 md:h-16 items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 md:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               aria-label="Mở menu quản trị"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex size-11 items-center justify-center rounded-md text-text lg:hidden hover:bg-surface-subtle"
+              className="inline-flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-md text-text lg:hidden hover:bg-surface-subtle"
             >
               <MenuIcon className="size-5" />
             </button>
             <Logo href="/admin" />
-            <span className="hidden sm:inline-flex items-center rounded-sm bg-primary-50 px-2 py-0.5 text-caption font-semibold text-primary-700">
+            <span className="hidden sm:inline-flex shrink-0 items-center rounded-sm bg-primary-50 px-2 py-0.5 text-caption font-semibold text-primary-700">
               Quản trị viên
             </span>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <Link
+              href="/"
+              aria-label="Xem sàn đấu giá"
+              title="Xem sàn đấu giá"
+              className="inline-flex sm:hidden size-10 items-center justify-center rounded-md text-text-secondary hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              <ExternalLink className="size-4.5" aria-hidden="true" />
+            </Link>
             <Link
               href="/"
               className="hidden sm:inline-flex whitespace-nowrap text-small font-medium text-text-link hover:underline"
             >
               Xem sàn đấu giá
             </Link>
+
+            <ChatHeaderButton />
 
             <div className="relative" ref={menuRef}>
               <button
@@ -195,9 +213,9 @@ function AdminLayoutInner({ children, pendingReports = 0 }: AdminLayoutProps) {
         </div>
       </header>
 
-      <div className="flex flex-1">
-        {/* Sidebar 256px trên desktop */}
-        <aside className="hidden lg:block w-64 shrink-0 border-r border-border-brand bg-surface p-4">
+      <div className="flex flex-1 items-start">
+        {/* Sidebar 256px sticky trên desktop */}
+        <aside className="hidden lg:block w-64 shrink-0 border-r border-border-brand bg-surface p-4 admin-sidebar-sticky">
           {renderNavLinks()}
         </aside>
 

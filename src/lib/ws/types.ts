@@ -2,9 +2,10 @@ import type {
   AuctionEvent,
   Notification,
   OrderChatEvent,
+  SupportChatEvent,
 } from "@/lib/api/contract";
 
-export type { AuctionEvent, Notification, OrderChatEvent };
+export type { AuctionEvent, Notification, OrderChatEvent, SupportChatEvent };
 
 export type WsConnectionStatus =
   | "idle"
@@ -16,6 +17,7 @@ export type WsConnectionStatus =
 export type AuctionEventHandler = (event: AuctionEvent) => void;
 export type NotificationEventHandler = (notification: Notification) => void;
 export type OrderChatEventHandler = (event: OrderChatEvent) => void;
+export type SupportChatEventHandler = (event: SupportChatEvent) => void;
 export type WsStatusListener = (status: WsConnectionStatus) => void;
 
 export interface AuctionChannel {
@@ -31,6 +33,15 @@ export interface AuctionChannel {
   subscribeOrderChat(
     orderId: number,
     onEvent: OrderChatEventHandler,
+    onReconnect?: () => void
+  ): () => void;
+  subscribeSupportChat(
+    userId: number,
+    onEvent: SupportChatEventHandler,
+    onReconnect?: () => void
+  ): () => void;
+  subscribeAdminSupportInbox(
+    onEvent: SupportChatEventHandler,
     onReconnect?: () => void
   ): () => void;
   onStatusChange(listener: WsStatusListener): () => void;

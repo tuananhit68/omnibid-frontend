@@ -24,12 +24,16 @@ export async function getOrderChatMessages(
 
 export async function sendOrderChatMessage(
   orderId: number,
-  content: string
+  content: string,
+  attachmentIds?: number[]
 ): Promise<OrderChatMessage> {
   return apiRequest<OrderChatMessage>({
     method: "POST",
     url: `/orders/${orderId}/chat/messages`,
-    data: { content },
+    data:
+      attachmentIds && attachmentIds.length > 0
+        ? { content, attachmentIds }
+        : { content },
   });
 }
 

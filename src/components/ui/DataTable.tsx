@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Skeleton } from "./Skeleton";
 import { Button } from "./Button";
@@ -25,6 +25,9 @@ export interface DataTableProps<T> {
   highlightRow?: (row: T) => boolean;
   selectedRow?: (row: T) => boolean;
   rowClassName?: (row: T) => string | undefined;
+  onRowContextMenu?: (row: T, event: MouseEvent<HTMLTableRowElement>) => void;
+  onRowKeyDown?: (row: T, event: KeyboardEvent<HTMLTableRowElement>) => void;
+  rowTabIndex?: number;
   className?: string;
 }
 
@@ -40,6 +43,9 @@ export function DataTable<T>({
   highlightRow,
   selectedRow,
   rowClassName,
+  onRowContextMenu,
+  onRowKeyDown,
+  rowTabIndex,
   className,
 }: DataTableProps<T>) {
   return (
@@ -119,8 +125,18 @@ export function DataTable<T>({
               return (
                 <tr
                   key={keyExtractor(row, index)}
+                  tabIndex={rowTabIndex}
+                  onContextMenu={
+                    onRowContextMenu
+                      ? (e) => onRowContextMenu(row, e)
+                      : undefined
+                  }
+                  onKeyDown={
+                    onRowKeyDown ? (e) => onRowKeyDown(row, e) : undefined
+                  }
                   className={cn(
                     "group h-13 transition-colors hover:bg-surface-subtle/70",
+                    onRowContextMenu && "cursor-context-menu",
                     isHighlighted && "bg-surface-info",
                     isSelected && "bg-primary-50 font-semibold",
                     extraRowClass

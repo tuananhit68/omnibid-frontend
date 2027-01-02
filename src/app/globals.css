@@ -29,8 +29,25 @@
 }
 
 .chat-window-mobile {
-  height: 460px;
-  max-height: calc(100dvh - 72px);
+  height: 80dvh;
+  max-height: calc(100dvh - 56px);
+}
+
+.chat-lightbox-img {
+  max-height: 78dvh;
+  max-width: 90vw;
+}
+
+.chat-rail-stack {
+  max-height: calc(100dvh - 80px);
+}
+
+.chat-rail-popover {
+  width: min(360px, calc(100vw - 72px));
+}
+
+.chat-overflow-popover {
+  width: min(280px, calc(100vw - 72px));
 }
 
 @keyframes chat-window-enter {
@@ -59,6 +76,17 @@
   from {
     opacity: 0;
     transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes chat-popover-left-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(8px, 0, 0) scale(0.97);
   }
   to {
     opacity: 1;
@@ -127,6 +155,11 @@
   animation: chat-popover-enter 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.chat-popover-left-enter {
+  transform-origin: bottom right;
+  animation: chat-popover-left-enter 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .chat-bubble-enter {
   animation: chat-bubble-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -147,10 +180,126 @@
   .chat-window-enter,
   .chat-window-exit,
   .chat-popover-enter,
+  .chat-popover-left-enter,
   .chat-bubble-enter,
   .chat-bubble-unread-ring,
   .chat-msg-enter,
-  .chat-badge-pop {
+  .chat-badge-pop,
+  .admin-context-menu-enter,
+  .admin-intro-overlay,
+  .admin-intro-overlay-leaving,
+  .admin-intro-badge,
+  .admin-intro-title,
+  .admin-intro-meta,
+  .admin-intro-progress-bar {
     animation: none !important;
   }
+}
+
+/* ---------- Admin Sticky Sidebar, Context Menu & Intro Overlay ---------- */
+@media (min-width: 1024px) {
+  .admin-sidebar-sticky {
+    position: sticky;
+    top: var(--header-height);
+    height: calc(100dvh - var(--header-height));
+    overflow-y: auto;
+  }
+}
+
+@keyframes admin-context-menu-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.admin-context-menu-enter {
+  transform-origin: top left;
+  animation: admin-context-menu-enter 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes admin-intro-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes admin-intro-fade-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes admin-intro-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes admin-intro-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes admin-intro-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.admin-intro-overlay {
+  z-index: 100;
+  background: radial-gradient(
+    circle at 50% 30%,
+    var(--color-primary-800),
+    var(--color-primary-900)
+  );
+  animation: admin-intro-fade-in 260ms ease-out both;
+}
+
+.admin-intro-overlay-leaving {
+  animation: admin-intro-fade-out 400ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.admin-intro-badge {
+  animation: admin-intro-scale-in 380ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.admin-intro-title {
+  animation: admin-intro-slide-up 420ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+.admin-intro-meta {
+  animation: admin-intro-slide-up 420ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+}
+
+.admin-intro-progress-bar {
+  transform-origin: left center;
+  animation: admin-intro-progress 2600ms linear both;
 }

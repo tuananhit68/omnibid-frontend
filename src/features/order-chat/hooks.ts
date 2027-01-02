@@ -240,11 +240,18 @@ export function useOrderChat(orderId: number, mode: OrderChatMode) {
   };
 }
 
+export type SendOrderChatPayload =
+  | string
+  | { content: string; attachmentIds?: number[] };
+
 export function useSendOrderChatMessage(orderId: number) {
   const queryClient = useQueryClient();
 
-  return useMutation<OrderChatMessage, unknown, string>({
-    mutationFn: (content) => sendOrderChatMessage(orderId, content),
+  return useMutation<OrderChatMessage, unknown, SendOrderChatPayload>({
+    mutationFn: (payload) =>
+      typeof payload === "string"
+        ? sendOrderChatMessage(orderId, payload)
+        : sendOrderChatMessage(orderId, payload.content, payload.attachmentIds),
     onSuccess: (created) => {
       queryClient.setQueryData<OrderChatResponse>(
         orderChatKeys.detail(orderId),

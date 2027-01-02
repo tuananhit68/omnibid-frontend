@@ -9,15 +9,19 @@ import type { ChatConversationItem } from "@/lib/api/contract";
 import { ApiError } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { getErrorMessage } from "@/lib/errors";
+import { useChatDock } from "../ChatDockContext";
 import { useOrderChat, useSendOrderChatMessage } from "../hooks";
 import {
-  getChatInitials,
   getClosedChatLine,
   getClosedChatReasonSuffix,
   isOrderStatusClosedForChat,
   resolveOrderChatViewState,
 } from "../utils";
-import { OrderChatComposer } from "./OrderChatComposer";
+import { ChatAvatar } from "./ChatAvatar";
+import {
+  OrderChatComposer,
+  type ChatComposerSendPayload,
+} from "./OrderChatComposer";
 import { OrderChatMessageList } from "./OrderChatMessageList";
 
 const EXIT_ANIMATION_MS = 140;
@@ -39,6 +43,7 @@ export function MiniChatWindow({
   onMinimize,
   onClose,
 }: MiniChatWindowProps) {
+  const { setThreadMeta } = useChatDock();
   const [sendError, setSendError] = useState<string | null>(null);
   const [forceScrollSeq, setForceScrollSeq] = useState(0);
   const [isExiting, setIsExiting] = useState(false);
@@ -82,11 +87,13 @@ export function MiniChatWindow({
 
   const sendMutation = useSendOrderChatMessage(orderId);
 
-  const handleSend = async (content: string): Promise<boolean> => {
+  const handleSend = async (
+    payload: ChatComposerSendPayload
+  ): Promise<boolean> => {
     setSendError(null);
     onFocus();
     try {
-      await sendMutation.mutateAsync(content);
+      await sendMutation.mutateAsync(payload);
       setForceScrollSeq((n) => n + 1);
       return true;
     } catch (err) {
@@ -108,8 +115,20 @@ export function MiniChatWindow({
       conversation?.counterpartyName ||
       (viewerIsBuyer ? "Người bán" : "Người mua")
     : conversation?.counterpartyName || `Đơn #${orderId}`;
+  const counterpartyAvatarUrl = data
+    ? (viewerIsBuyer ? data.sellerAvatarUrl : data.buyerAvatarUrl) ??
+      conversation?.counterpartyAvatarUrl ??
+      null
+    : (conversation?.counterpartyAvatarUrl ?? null);
   const roleLabel = viewerIsBuyer ? "Người bán" : "Người mua";
-  const initials = getChatInitials(counterpartyName);
+
+  useEffect(() => {
+    if (!data) return;
+    setThreadMeta(`order:${orderId}`, {
+      title: counterpartyName,
+      avatarUrl: counterpartyAvatarUrl,
+    });
+  }, [counterpartyAvatarUrl, counterpartyName, data, orderId, setThreadMeta]);
 
   const effectiveStatus = data?.orderStatus ?? conversation?.orderStatus;
   const effectiveIsOpen = data
@@ -127,21 +146,23 @@ export function MiniChatWindow({
       aria-label={`Trò chuyện đơn hàng #${orderId}`}
       onMouseDown={onFocus}
       className={cn(
-        "flex flex-col min-h-0 overflow-hidden rounded-t-xl border border-b-0 border-border bg-surface shadow-lg motion-reduce:animate-none",
+        "flex flex-col min-h-0 overflow-hidden border border-b-0 border-border bg-surface shadow-lg motion-reduce:animate-none",
         isExiting ? "chat-window-exit" : "chat-window-enter",
-        isMobileSheet ? "w-full chat-window-mobile" : "chat-window-desktop"
+        isMobileSheet
+          ? "w-full rounded-t-2xl chat-window-mobile"
+          : "rounded-t-xl chat-window-desktop"
       )}
     >
       {/* Header 2 dòng sạch */}
       <div className="shrink-0 border-b border-border bg-surface px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption font-semibold text-primary-700"
-            >
-              {initials}
-            </span>
+            <ChatAvatar
+              src={counterpartyAvatarUrl}
+              name={counterpartyName}
+              fallback="ĐH"
+              size="sm"
+            />
             <div className="min-w-0 flex-1">
               <h3
                 title={counterpartyName}
@@ -268,6 +289,7 @@ export function MiniChatWindow({
           {viewState === "open_participant" && (
             <OrderChatComposer
               compact
+              attachmentTarget={{ scope: "ORDER", targetId: orderId }}
               sending={sendMutation.isPending}
               errorMessage={sendError}
               onSend={handleSend}

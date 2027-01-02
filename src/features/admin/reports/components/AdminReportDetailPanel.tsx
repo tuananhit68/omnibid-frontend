@@ -1,17 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { isApiError } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
-import { formatDateTime, formatDisplayCode, formatNumber } from "@/lib/format";
+import { formatDateTime, formatDisplayCode } from "@/lib/format";
 import {
   AuctionStatus,
   ProductStatus,
+  REPORT_RESOLVE_ACTION_LABEL,
+  ReportResolveAction,
   ReportStatus,
-  USER_ROLE_LABEL,
   UserRole,
   UserStatus,
 } from "@/types/enums";
@@ -32,7 +32,13 @@ import {
   type HideProductTarget,
 } from "../../shared/AdminActionDialogs";
 import { useAdminReportDetail, useResolveAdminReport } from "../hooks";
-import { resolveReportSchema, type ResolveReportFormValues } from "../schemas";
+import {
+  getAllowedResolveActions,
+  resolveReportSchema,
+  type ResolveReportFormValues,
+} from "../schemas";
+import { ReportResolveActionFields } from "./ReportResolveActionFields";
+import { ReportTargetCards4c } from "./ReportTargetCards4c";
 
 export function AdminReportDetailPanel({
   reportId,
@@ -65,11 +71,13 @@ export function AdminReportDetailPanel({
     resolver: zodResolver(resolveReportSchema),
     defaultValues: {
       decision: "RESOLVED",
+      action: ReportResolveAction.NONE,
       note: "",
     },
   });
 
   const decision = useWatch({ control, name: "decision" });
+  const selectedAction = useWatch({ control, name: "action" });
 
   if (isLoading) {
     return (
@@ -93,6 +101,7 @@ export function AdminReportDetailPanel({
   }
 
   const { targets } = report;
+  const allowedResolveActions = getAllowedResolveActions(targets);
   const canHideProduct =
     Boolean(targets.product) &&
     targets.product?.status !== ProductStatus.HIDDEN;
@@ -113,6 +122,10 @@ export function AdminReportDetailPanel({
       {
         reportId: report.id,
         decision: pendingValues.decision,
+        action:
+          pendingValues.decision === "RESOLVED"
+            ? pendingValues.action
+            : ReportResolveAction.NONE,
         note: pendingValues.note.trim(),
       },
       {
@@ -123,7 +136,11 @@ export function AdminReportDetailPanel({
               : `Đã bác bỏ báo cáo ${formatDisplayCode("REP", report.id)}.`
           );
           setPendingValues(null);
-          reset({ decision: "RESOLVED", note: "" });
+          reset({
+            decision: "RESOLVED",
+            action: ReportResolveAction.NONE,
+            note: "",
+          });
           onResolved?.();
         },
         onError: (err) => {
@@ -134,6 +151,9 @@ export function AdminReportDetailPanel({
             }
             if (err.fieldErrors.decision) {
               setError("decision", { message: err.fieldErrors.decision });
+            }
+            if (err.fieldErrors.action) {
+              setError("action", { message: err.fieldErrors.action });
             }
             return;
           }
@@ -167,109 +187,7 @@ export function AdminReportDetailPanel({
       </div>
 
       {/* Đối tượng báo cáo */}
-      <div className="space-y-3">
-        <h3 className="text-label font-medium text-text-tertiary">
-          Đối tượng bị báo cáo
-        </h3>
-
-        {targets.product && (
-          <div className="rounded-lg border border-border-brand bg-surface-subtle/50 p-3.5 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-caption font-semibold text-text-tertiary tabular">
-                  Sản phẩm {formatDisplayCode("PRD", targets.product.id)}
-                </span>
-                <StatusBadge statusType="product" value={targets.product.status} />
-              </div>
-              <Link
-                href={`/admin/products/${targets.product.id}`}
-                className="text-caption font-medium text-text-link hover:underline"
-              >
-                Mở trang sản phẩm
-              </Link>
-            </div>
-            <p className="text-small font-medium text-text">
-              {targets.product.title}
-            </p>
-            {targets.product.activeAuction && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-2 text-caption">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-text-secondary">
-                    Phiên đang mở:{" "}
-                    <strong className="font-semibold text-text tabular">
-                      {formatDisplayCode("AUC", targets.product.activeAuction.id)}
-                    </strong>
-                  </span>
-                  <StatusBadge
-                    statusType="auction"
-                    value={targets.product.activeAuction.status}
-                  />
-                  <span className="text-text-tertiary tabular">
-                    {formatNumber(targets.product.activeAuction.bidCount)} lượt đặt
-                    giá
-                  </span>
-                </div>
-                <Link
-                  href={`/admin/auctions/${targets.product.activeAuction.id}`}
-                  className="font-medium text-text-link hover:underline"
-                >
-                  Xem phiên
-                </Link>
-              </div>
-            )}
-          </div>
-        )}
-
-        {targets.user && (
-          <div className="rounded-lg border border-border-brand bg-surface-subtle/50 p-3.5 space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-caption font-semibold text-text-tertiary tabular">
-                  Người dùng {formatDisplayCode("USR", targets.user.id)}
-                </span>
-                <StatusBadge statusType="user" value={targets.user.status} />
-              </div>
-              <Link
-                href={`/admin/users?keyword=${encodeURIComponent(targets.user.email)}`}
-                className="text-caption font-medium text-text-link hover:underline"
-              >
-                Mở trang người dùng
-              </Link>
-            </div>
-            <p className="text-small font-medium text-text">
-              {targets.user.fullName}{" "}
-              <span className="font-normal text-text-secondary">
-                ({USER_ROLE_LABEL[targets.user.role]})
-              </span>
-            </p>
-            <p className="text-caption text-text-secondary">{targets.user.email}</p>
-          </div>
-        )}
-
-        {targets.order && (
-          <div className="rounded-lg border border-border-brand bg-surface-subtle/50 p-3.5 space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-caption font-semibold text-text-tertiary tabular">
-                  Đơn hàng {formatDisplayCode("ORD", targets.order.id)}
-                </span>
-                <StatusBadge statusType="order" value={targets.order.status} />
-              </div>
-              <Link
-                href={`/admin/orders/${targets.order.id}`}
-                className="text-caption font-medium text-text-link hover:underline"
-              >
-                Mở trang đơn hàng
-              </Link>
-            </div>
-            <p className="text-caption text-text-secondary tabular">
-              Người mua: {formatDisplayCode("USR", targets.order.buyerId)} · Người
-              bán: {formatDisplayCode("USR", targets.order.sellerId)} · Phiên:{" "}
-              {formatDisplayCode("AUC", targets.order.auctionId)}
-            </p>
-          </div>
-        )}
-      </div>
+      <ReportTargetCards4c targets={targets} />
 
       {/* Lý do chi tiết */}
       <div className="space-y-1.5">
@@ -371,7 +289,12 @@ export function AdminReportDetailPanel({
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    onClick={() => setValue("decision", opt.value)}
+                    onClick={() => {
+                      setValue("decision", opt.value);
+                      if (opt.value === "REJECTED") {
+                        setValue("action", ReportResolveAction.NONE);
+                      }
+                    }}
                     className={cn(
                       "flex h-11 items-center justify-center rounded-lg border text-small font-medium transition-colors",
                       active
@@ -390,6 +313,14 @@ export function AdminReportDetailPanel({
               </p>
             )}
           </div>
+
+          <ReportResolveActionFields
+            decision={decision}
+            action={selectedAction}
+            allowedActions={allowedResolveActions}
+            error={errors.action?.message}
+            onChange={(next) => setValue("action", next)}
+          />
 
           <Textarea
             label="Ghi chú xử lý *"
@@ -448,6 +379,15 @@ export function AdminReportDetailPanel({
                     : "Bác bỏ"}
                 </strong>
               </p>
+              {pendingValues.decision === "RESOLVED" &&
+                pendingValues.action !== ReportResolveAction.NONE && (
+                  <p>
+                    Hành động kèm theo:{" "}
+                    <strong className="font-semibold text-danger-strong">
+                      {REPORT_RESOLVE_ACTION_LABEL[pendingValues.action]}
+                    </strong>
+                  </p>
+                )}
               <p>
                 Thao tác này không thể đảo ngược. Người gửi báo cáo sẽ nhận được
                 thông báo kèm ghi chú xử lý của bạn.

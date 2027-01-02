@@ -21,9 +21,17 @@ import {
   ENDPOINT_SCHEMA_RULES_4A,
   SellerTierSchema,
 } from "./contract-4a";
+import {
+  ENDPOINT_SCHEMA_RULES_ADMIN_4C,
+  ReportReviewTargetSchema,
+  ReportShopTargetSchema,
+} from "./contract-admin-4c";
 import { ENDPOINT_SCHEMA_RULES_ORDER_CHAT } from "./contract-order-chat";
+import { ENDPOINT_SCHEMA_RULES_SUPPORT_CHAT } from "./contract-support-chat";
 export * from "./contract-4a";
+export * from "./contract-admin-4c";
 export * from "./contract-order-chat";
+export * from "./contract-support-chat";
 export const UserRoleSchema = z.enum([UserRole.USER, UserRole.ADMIN]);
 export const UserStatusSchema = z.enum([UserStatus.ACTIVE, UserStatus.BANNED]);
 export const ProductConditionSchema = z.enum([
@@ -82,6 +90,7 @@ export const NotificationTypeSchema = z.enum([
   NotificationType.NEW_REVIEW,
   NotificationType.SAVED_SEARCH_MATCH,
   NotificationType.ORDER_CHAT_MESSAGE,
+  NotificationType.SUPPORT_CHAT_MESSAGE,
 ]);
 export const ReportStatusSchema = z.enum([
   ReportStatus.PENDING,
@@ -572,6 +581,8 @@ export const ReportTargetSummarySchema = z.object({
       auctionId: z.number(),
     })
     .optional(),
+  shop: ReportShopTargetSchema.optional(),
+  review: ReportReviewTargetSchema.optional(),
 });
 export type ReportTargetSummary = z.infer<typeof ReportTargetSummarySchema>;
 
@@ -730,7 +741,9 @@ const ENDPOINT_SCHEMA_RULES: EndpointSchemaRule[] = [
   { method: "GET", pattern: /^\/me\/watchlist$/, schema: createPageSchema(AuctionSummarySchema) },
   { method: "POST", pattern: /^\/auctions\/\d+\/relist$/, schema: AuctionDetailSchema },
   ...ENDPOINT_SCHEMA_RULES_4A,
+  ...ENDPOINT_SCHEMA_RULES_ADMIN_4C,
   ...ENDPOINT_SCHEMA_RULES_ORDER_CHAT,
+  ...ENDPOINT_SCHEMA_RULES_SUPPORT_CHAT,
 ];
 
 export function validateEndpointResponse(

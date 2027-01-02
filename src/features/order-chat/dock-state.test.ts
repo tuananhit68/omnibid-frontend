@@ -2,141 +2,205 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   chatDockReducer,
+  clearMinimized,
   clearPersistedDockState,
   INITIAL_CHAT_DOCK_STATE,
   loadPersistedDockState,
+  makeOrderChatKey,
+  makeSupportChatKey,
+  parseChatThreadKey,
   savePersistedDockState,
+  splitMinimizedChats,
+  type ChatThreadKey,
 } from "./dock-state";
 
-describe("chatDockReducer (multi-window Facebook-style dock)", () => {
-  it("opens 1 and 2 keeping both in expandedIds", () => {
+describe("chatDockReducer with ChatThreadKey (order & support mixed)", () => {
+  it("mixes order:* and support:* threads and auto-minimizes oldest when opening 3rd window", () => {
     let state = chatDockReducer(INITIAL_CHAT_DOCK_STATE, {
       type: "open",
-      orderId: 1,
+      key: makeOrderChatKey(1),
       maxExpanded: 2,
     });
     state = chatDockReducer(state, {
       type: "open",
-      orderId: 2,
+      key: makeSupportChatKey(3),
       maxExpanded: 2,
     });
+    expect(state.expandedKeys).toEqual(["order:1", "support:3"]);
+    expect(state.minimizedKeys).toEqual([]);
 
-    expect(state.expandedIds).toEqual([1, 2]);
-    expect(state.minimizedIds).toEqual([]);
+    // Mở cửa sổ thứ 3 (order:2) → cửa sổ cũ nhất (order:1) tự thu nhỏ
+    state = chatDockReducer(state, {
+      type: "open",
+      key: makeOrderChatKey(2),
+      maxExpanded: 2,
+    });
+    expect(state.expandedKeys).toEqual(["support:3", "order:2"]);
+    expect(state.minimizedKeys).toEqual(["order:1"]);
   });
 
-  it("auto-minimizes window 1 when opening 3 while 2 windows are open", () => {
+  it("re-focusing oldest window swaps out the other window when opening a 3rd", () => {
     let state = chatDockReducer(INITIAL_CHAT_DOCK_STATE, {
       type: "open",
-      orderId: 1,
+      key: "order:1",
       maxExpanded: 2,
     });
     state = chatDockReducer(state, {
       type: "open",
-      orderId: 2,
+      key: "support:5",
       maxExpanded: 2,
     });
+    // Focus lại order:1 -> ["support:5", "order:1"]
     state = chatDockReducer(state, {
       type: "open",
-      orderId: 3,
+      key: "order:1",
       maxExpanded: 2,
     });
+    expect(state.expandedKeys).toEqual(["support:5", "order:1"]);
 
-    expect(state.expandedIds).toEqual([2, 3]);
-    expect(state.minimizedIds).toEqual([1]);
-  });
-
-  it("re-focusing window 1 makes window 2 the oldest and minimizes window 2 when opening 3", () => {
-    let state = chatDockReducer(INITIAL_CHAT_DOCK_STATE, {
-      type: "open",
-      orderId: 1,
-      maxExpanded: 2,
-    });
+    // Mở thêm support:8 -> support:5 (cũ hơn) bị thu nhỏ
     state = chatDockReducer(state, {
       type: "open",
-      orderId: 2,
+      key: "support:8",
       maxExpanded: 2,
     });
-    // Focus lại cửa sổ 1 → [2, 1]
-    state = chatDockReducer(state, {
-      type: "open",
-      orderId: 1,
-      maxExpanded: 2,
-    });
-    expect(state.expandedIds).toEqual([2, 1]);
-
-    // Mở cửa sổ 3 → cửa sổ 2 bị thu nhỏ, còn [1, 3]
-    state = chatDockReducer(state, {
-      type: "open",
-      orderId: 3,
-      maxExpanded: 2,
-    });
-    expect(state.expandedIds).toEqual([1, 3]);
-    expect(state.minimizedIds).toEqual([2]);
+    expect(state.expandedKeys).toEqual(["order:1", "support:8"]);
+    expect(state.minimizedKeys).toEqual(["support:5"]);
   });
 
   it("re-opening a minimized bubble swaps out the oldest expanded window", () => {
-    const start = { expandedIds: [2, 3], minimizedIds: [1] };
+    const start = {
+      expandedKeys: ["support:3", "order:2"] as ("order:2" | "support:3")[],
+      minimizedKeys: ["order:1"] as ("order:1")[],
+    };
     const next = chatDockReducer(start, {
       type: "open",
-      orderId: 1,
+      key: "order:1",
       maxExpanded: 2,
     });
-
-    expect(next.expandedIds).toEqual([3, 1]);
-    expect(next.minimizedIds).toEqual([2]);
+    expect(next.expandedKeys).toEqual(["order:2", "order:1"]);
+    expect(next.minimizedKeys).toEqual(["support:3"]);
   });
 
-  it("supports minimize, close, reset, and maxExpanded = 1 on narrow viewports", () => {
-    let state = chatDockReducer(INITIAL_CHAT_DOCK_STATE, {
-      type: "open",
-      orderId: 10,
-      maxExpanded: 1,
-    });
-    state = chatDockReducer(state, {
-      type: "open",
-      orderId: 20,
-      maxExpanded: 1,
-    });
-    expect(state.expandedIds).toEqual([20]);
-    expect(state.minimizedIds).toEqual([10]);
+  it("supports minimize, close, enforce_limit, reset, and key parsing", () => {
+    expect(parseChatThreadKey("order:12")).toEqual({ kind: "order", orderId: 12 });
+    expect(parseChatThreadKey("support:7")).toEqual({ kind: "support", userId: 7 });
+    expect(parseChatThreadKey("invalid:1")).toBeNull();
+    expect(parseChatThreadKey("order:0")).toBeNull();
 
-    state = chatDockReducer(state, { type: "minimize", orderId: 20 });
-    expect(state.expandedIds).toEqual([]);
-    expect(state.minimizedIds).toEqual([20, 10]);
+    let state = chatDockReducer(
+      { expandedKeys: ["order:1", "support:2"], minimizedKeys: ["order:3"] },
+      { type: "enforce_limit", maxExpanded: 1 }
+    );
+    expect(state.expandedKeys).toEqual(["support:2"]);
+    expect(state.minimizedKeys).toEqual(["order:1", "order:3"]);
 
-    state = chatDockReducer(state, { type: "close", orderId: 10 });
-    expect(state.minimizedIds).toEqual([20]);
+    state = chatDockReducer(state, { type: "minimize", key: "support:2" });
+    expect(state.expandedKeys).toEqual([]);
+    expect(state.minimizedKeys).toEqual(["support:2", "order:1", "order:3"]);
+
+    state = chatDockReducer(state, { type: "close", key: "order:1" });
+    expect(state.minimizedKeys).toEqual(["support:2", "order:3"]);
 
     state = chatDockReducer(state, { type: "reset" });
     expect(state).toEqual(INITIAL_CHAT_DOCK_STATE);
   });
-
-  it("enforces smaller limit on viewport resize by moving overflow to minimizedIds", () => {
-    const start = { expandedIds: [1, 2], minimizedIds: [3] };
-    const next = chatDockReducer(start, {
-      type: "enforce_limit",
-      maxExpanded: 1,
-    });
-    expect(next.expandedIds).toEqual([2]);
-    expect(next.minimizedIds).toEqual([1, 3]);
-  });
 });
 
-describe("chat dock sessionStorage persistence", () => {
+describe("chat dock v2 sessionStorage persistence", () => {
   beforeEach(() => {
     clearPersistedDockState();
   });
 
-  it("persists state per userId and clears on different userId", () => {
-    savePersistedDockState(3, { expandedIds: [1, 2], minimizedIds: [4] });
-    expect(loadPersistedDockState(3)).toEqual({
-      expandedIds: [1, 2],
-      minimizedIds: [4],
+  it("persists per userId under v2 key and isolates users", () => {
+    savePersistedDockState(1, {
+      expandedKeys: ["support:3", "support:4"],
+      minimizedKeys: ["support:5"],
+    });
+    expect(loadPersistedDockState(1)).toEqual({
+      expandedKeys: ["support:3", "support:4"],
+      minimizedKeys: ["support:5"],
+    });
+    // User khác đọc key riêng → rỗng, không ảnh hưởng user 1
+    expect(loadPersistedDockState(9)).toEqual(INITIAL_CHAT_DOCK_STATE);
+  });
+});
+
+describe("splitMinimizedChats & clearMinimized", () => {
+  const sixKeys: ChatThreadKey[] = [
+    "order:6",
+    "order:5",
+    "support:4",
+    "order:3",
+    "support:2",
+    "order:1",
+  ];
+
+  it("splits 0, 3, 4, and 6 minimized chats accurately with threshold 4", () => {
+    expect(splitMinimizedChats([], 4)).toEqual({
+      visibleKeys: [],
+      overflowKeys: [],
+      overflowCount: 0,
+    });
+    expect(splitMinimizedChats(sixKeys.slice(0, 3), 4)).toEqual({
+      visibleKeys: ["order:6", "order:5", "support:4"],
+      overflowKeys: [],
+      overflowCount: 0,
+    });
+    expect(splitMinimizedChats(sixKeys.slice(0, 4), 4)).toEqual({
+      visibleKeys: ["order:6", "order:5", "support:4", "order:3"],
+      overflowKeys: [],
+      overflowCount: 0,
+    });
+    expect(splitMinimizedChats(sixKeys, 4)).toEqual({
+      visibleKeys: ["order:6", "order:5", "support:4", "order:3"],
+      overflowKeys: ["support:2", "order:1"],
+      overflowCount: 2,
+    });
+  });
+
+  it("splits 0, 3, 4, and 6 minimized chats accurately with threshold 2", () => {
+    expect(splitMinimizedChats([], 2)).toEqual({
+      visibleKeys: [],
+      overflowKeys: [],
+      overflowCount: 0,
+    });
+    expect(splitMinimizedChats(sixKeys.slice(0, 3), 2)).toEqual({
+      visibleKeys: ["order:6", "order:5"],
+      overflowKeys: ["support:4"],
+      overflowCount: 1,
+    });
+    expect(splitMinimizedChats(sixKeys.slice(0, 4), 2)).toEqual({
+      visibleKeys: ["order:6", "order:5"],
+      overflowKeys: ["support:4", "order:3"],
+      overflowCount: 2,
+    });
+    expect(splitMinimizedChats(sixKeys, 2)).toEqual({
+      visibleKeys: ["order:6", "order:5"],
+      overflowKeys: ["support:4", "order:3", "support:2", "order:1"],
+      overflowCount: 4,
+    });
+  });
+
+  it("clears only minimizedKeys while keeping expandedKeys intact", () => {
+    const start = {
+      expandedKeys: ["order:10", "support:2"] as ChatThreadKey[],
+      minimizedKeys: ["order:3", "order:4", "support:5"] as ChatThreadKey[],
+    };
+
+    const cleared = clearMinimized(start);
+    expect(cleared).toEqual({
+      expandedKeys: ["order:10", "support:2"],
+      minimizedKeys: [],
     });
 
-    // User khác → tự xóa và trả state rỗng
-    expect(loadPersistedDockState(9)).toEqual(INITIAL_CHAT_DOCK_STATE);
-    expect(loadPersistedDockState(3)).toEqual(INITIAL_CHAT_DOCK_STATE);
+    const viaReducer = chatDockReducer(start, { type: "clear_minimized" });
+    expect(viaReducer).toEqual({
+      expandedKeys: ["order:10", "support:2"],
+      minimizedKeys: [],
+    });
+
+    // Khi không có bóng thu nhỏ nào thì giữ nguyên state
+    expect(clearMinimized(cleared)).toBe(cleared);
   });
 });

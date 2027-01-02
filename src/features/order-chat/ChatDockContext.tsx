@@ -17,20 +17,34 @@ import {
   clearPersistedDockState,
   INITIAL_CHAT_DOCK_STATE,
   loadPersistedDockState,
+  makeOrderChatKey,
+  makeSupportChatKey,
   savePersistedDockState,
+  type ChatThreadKey,
 } from "./dock-state";
 
 export type DockViewport = "desktop" | "tablet" | "mobile";
 
+export interface ChatThreadMeta {
+  title?: string | null;
+  avatarUrl?: string | null;
+}
+
 export interface ChatDockContextValue {
-  expandedIds: number[];
-  minimizedIds: number[];
+  expandedKeys: ChatThreadKey[];
+  minimizedKeys: ChatThreadKey[];
+  threadMeta: Record<string, ChatThreadMeta>;
   viewport: DockViewport;
   maxExpanded: number;
-  openChat: (orderId: number) => void;
-  focusChat: (orderId: number) => void;
-  minimizeChat: (orderId: number) => void;
-  closeChat: (orderId: number) => void;
+  maxVisibleMinimized: number;
+  setThreadMeta: (key: ChatThreadKey, meta: ChatThreadMeta) => void;
+  openThread: (key: ChatThreadKey, meta?: ChatThreadMeta) => void;
+  focusThread: (key: ChatThreadKey) => void;
+  minimizeThread: (key: ChatThreadKey) => void;
+  closeThread: (key: ChatThreadKey) => void;
+  clearMinimizedThreads: () => void;
+  openChat: (orderId: number, meta?: ChatThreadMeta) => void;
+  openSupport: (userId: number, meta?: ChatThreadMeta) => void;
   resetDock: () => void;
 }
 
@@ -42,36 +56,35 @@ function resolveViewport(width: number): DockViewport {
   return "mobile";
 }
 
-export function isRouteHiddenForChatDock(pathname: string | null): boolean {
-  if (!pathname) return false;
-  return (
-    pathname === "/login" ||
-    pathname === "/register" ||
-    pathname.startsWith("/admin")
-  );
+function resolveMaxVisibleMinimized(width: number, height: number): number {
+  return width >= 768 && height >= 720 ? 4 : 2;
 }
 
-export function extractOrderDetailId(pathname: string | null): number | null {
-  if (!pathname) return null;
-  const match = pathname.match(/^\/orders\/(\d+)(?:\/|$)/);
-  if (!match) return null;
-  const id = Number(match[1]);
-  return Number.isInteger(id) && id > 0 ? id : null;
+export function isRouteHiddenForChatDock(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return pathname === "/login" || pathname === "/register";
 }
 
 export function ChatDockProvider({ children }: { children: ReactNode }) {
-  const { user, isAuthenticated, isAdmin, ready } = useSession();
+  const { user, isAuthenticated, ready } = useSession();
   const [state, dispatch] = useReducer(chatDockReducer, INITIAL_CHAT_DOCK_STATE);
+  const [threadMeta, setThreadMetaMap] = useState<Record<string, ChatThreadMeta>>({});
   const [viewport, setViewport] = useState<DockViewport>("desktop");
+  const [maxVisibleMinimized, setMaxVisibleMinimized] = useState<number>(4);
   const hydratedUserIdRef = useRef<number | null>(null);
 
-  const isUser = ready && isAuthenticated && !isAdmin && Boolean(user?.id);
-  const userId = isUser && user ? user.id : null;
+  const isSignedIn = ready && isAuthenticated && Boolean(user?.id);
+  const userId = isSignedIn && user ? user.id : null;
   const maxExpanded = viewport === "desktop" ? 2 : 1;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const syncViewport = () => setViewport(resolveViewport(window.innerWidth));
+    const syncViewport = () => {
+      setViewport(resolveViewport(window.innerWidth));
+      setMaxVisibleMinimized(
+        resolveMaxVisibleMinimized(window.innerWidth, window.innerHeight)
+      );
+    };
     syncViewport();
     window.addEventListener("resize", syncViewport);
     return () => window.removeEventListener("resize", syncViewport);
@@ -86,8 +99,10 @@ export function ChatDockProvider({ children }: { children: ReactNode }) {
 
     if (userId === null) {
       if (hydratedUserIdRef.current !== null) {
+        const prevUserId = hydratedUserIdRef.current;
         hydratedUserIdRef.current = null;
-        clearPersistedDockState();
+        clearPersistedDockState(prevUserId);
+        setThreadMetaMap({});
         dispatch({ type: "reset" });
       }
       return;
@@ -96,6 +111,7 @@ export function ChatDockProvider({ children }: { children: ReactNode }) {
     if (hydratedUserIdRef.current !== userId) {
       hydratedUserIdRef.current = userId;
       const restored = loadPersistedDockState(userId);
+      setThreadMetaMap({});
       dispatch({ type: "hydrate", state: restored });
     }
   }, [ready, userId]);
@@ -105,48 +121,114 @@ export function ChatDockProvider({ children }: { children: ReactNode }) {
     savePersistedDockState(userId, state);
   }, [userId, state]);
 
-  const openChat = useCallback(
-    (orderId: number) => {
-      if (!Number.isInteger(orderId) || orderId <= 0) return;
-      dispatch({ type: "open", orderId, maxExpanded });
+  const setThreadMeta = useCallback(
+    (key: ChatThreadKey, meta: ChatThreadMeta) => {
+      setThreadMetaMap((prev) => {
+        const existing = prev[key];
+        const nextTitle = meta.title ?? existing?.title ?? null;
+        const nextAvatar =
+          meta.avatarUrl !== undefined
+            ? meta.avatarUrl
+            : (existing?.avatarUrl ?? null);
+        if (
+          existing &&
+          existing.title === nextTitle &&
+          existing.avatarUrl === nextAvatar
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          [key]: { title: nextTitle, avatarUrl: nextAvatar },
+        };
+      });
+    },
+    []
+  );
+
+  const openThread = useCallback(
+    (key: ChatThreadKey, meta?: ChatThreadMeta) => {
+      if (meta) setThreadMeta(key, meta);
+      dispatch({ type: "open", key, maxExpanded });
+    },
+    [maxExpanded, setThreadMeta]
+  );
+
+  const focusThread = useCallback(
+    (key: ChatThreadKey) => {
+      dispatch({ type: "open", key, maxExpanded });
     },
     [maxExpanded]
   );
 
-  const minimizeChat = useCallback((orderId: number) => {
-    dispatch({ type: "minimize", orderId });
+  const minimizeThread = useCallback((key: ChatThreadKey) => {
+    dispatch({ type: "minimize", key });
   }, []);
 
-  const closeChat = useCallback((orderId: number) => {
-    dispatch({ type: "close", orderId });
+  const closeThread = useCallback((key: ChatThreadKey) => {
+    dispatch({ type: "close", key });
   }, []);
+
+  const clearMinimizedThreads = useCallback(() => {
+    dispatch({ type: "clear_minimized" });
+  }, []);
+
+  const openChat = useCallback(
+    (orderId: number, meta?: ChatThreadMeta) => {
+      if (!Number.isInteger(orderId) || orderId <= 0) return;
+      openThread(makeOrderChatKey(orderId), meta);
+    },
+    [openThread]
+  );
+
+  const openSupport = useCallback(
+    (targetUserId: number, meta?: ChatThreadMeta) => {
+      if (!Number.isInteger(targetUserId) || targetUserId <= 0) return;
+      openThread(makeSupportChatKey(targetUserId), meta);
+    },
+    [openThread]
+  );
 
   const resetDock = useCallback(() => {
     clearPersistedDockState();
+    setThreadMetaMap({});
     dispatch({ type: "reset" });
   }, []);
 
   const value = useMemo<ChatDockContextValue>(
     () => ({
-      expandedIds: isUser ? state.expandedIds : [],
-      minimizedIds: isUser ? state.minimizedIds : [],
+      expandedKeys: isSignedIn ? state.expandedKeys : [],
+      minimizedKeys: isSignedIn ? state.minimizedKeys : [],
+      threadMeta: isSignedIn ? threadMeta : {},
       viewport,
       maxExpanded,
+      maxVisibleMinimized,
+      setThreadMeta,
+      openThread,
+      focusThread,
+      minimizeThread,
+      closeThread,
+      clearMinimizedThreads,
       openChat,
-      focusChat: openChat,
-      minimizeChat,
-      closeChat,
+      openSupport,
       resetDock,
     }),
     [
-      isUser,
-      state.expandedIds,
-      state.minimizedIds,
+      isSignedIn,
+      state.expandedKeys,
+      state.minimizedKeys,
+      threadMeta,
       viewport,
       maxExpanded,
+      maxVisibleMinimized,
+      setThreadMeta,
+      openThread,
+      focusThread,
+      minimizeThread,
+      closeThread,
+      clearMinimizedThreads,
       openChat,
-      minimizeChat,
-      closeChat,
+      openSupport,
       resetDock,
     ]
   );

@@ -20,6 +20,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { CsvExportButton } from "../../shared/CsvExportButton";
 import { useDebouncedValue } from "../../shared/useDebouncedValue";
 import { useAdminOrders } from "../hooks";
 
@@ -194,16 +195,26 @@ export function AdminOrdersClient() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-h1 text-text">Quản lý đơn hàng</h1>
-        {isLoading ? (
-          <Skeleton className="mt-2 h-4 w-40" />
-        ) : (
-          <p className="mt-1 text-small text-text-secondary">
-            Tổng cộng {totalElements} đơn hàng
-            {isFetching ? " · Đang cập nhật..." : ""}
-          </p>
-        )}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-h1 text-text">Quản lý đơn hàng</h1>
+          {isLoading ? (
+            <Skeleton className="mt-2 h-4 w-40" />
+          ) : (
+            <p className="mt-1 text-small text-text-secondary">
+              Tổng cộng {totalElements} đơn hàng
+              {isFetching ? " · Đang cập nhật..." : ""}
+            </p>
+          )}
+        </div>
+        <CsvExportButton
+          resource="orders"
+          params={{
+            status: urlStatus || undefined,
+            from: urlFromDate || undefined,
+            to: urlToDate || undefined,
+          }}
+        />
       </div>
 
       <Card className="p-4">

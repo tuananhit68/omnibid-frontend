@@ -4,6 +4,7 @@ import { MockHttpError, mockError } from "./errors";
 import { ensureMockSchedulerStarted, tickMockScheduler } from "./scheduler";
 import { routeMockRequest4a } from "./routes-4a";
 import { routeMockRequest4b } from "./routes-4b";
+import { routeMockRequest4c } from "./routes-4c";
 import {
   handleForgotPassword,
   handleGoogleLogin,
@@ -189,6 +190,17 @@ async function routeMockRequest(
   );
   if (matched4b) {
     return matched4b;
+  }
+
+  const matched4c = routeMockRequest4c(
+    method,
+    path,
+    params,
+    authHeader,
+    config.data
+  );
+  if (matched4c) {
+    return matched4c;
   }
 
   // 2.1 Auth & Users
@@ -719,6 +731,24 @@ export async function mockAdapter(
 
   try {
     const { status, data } = await routeMockRequest(method, path, params, config);
+    if (data && typeof data === "object" && "__mockRawBlob" in data) {
+      const raw = data as {
+        __mockRawBlob: true;
+        blob: Blob;
+        headers: Record<string, string>;
+      };
+      return {
+        data: raw.blob,
+        status,
+        statusText: "OK",
+        headers: {
+          "content-type": "text/csv; charset=utf-8",
+          date: dateHeader,
+          ...raw.headers,
+        },
+        config,
+      };
+    }
     return {
       data: { success: true, data },
       status,
